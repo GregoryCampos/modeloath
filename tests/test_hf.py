@@ -60,9 +60,16 @@ class _QuietServer(ThreadingHTTPServer):
 
 class FakeHub:
     def __init__(
-        self, files: dict[str, bytes], honour_ranges: bool = True, storage_host: str = "127.0.0.1", gated: bool = False
+        self,
+        files: dict[str, bytes],
+        honour_ranges: bool = True,
+        storage_host: str = "127.0.0.1",
+        gated: bool = False,
+        lfs: dict[str, str] | None = None,  # name: the SHA-256 the listing gives
+        sizes: dict[str, int] | None = None,  # name: a size the listing gives instead of the real one
     ) -> None:
         self.files, self.honour_ranges, self.storage_host, self.gated = files, honour_ranges, storage_host, gated
+        self.lfs, self.sizes = lfs or {}, sizes or {}
         self.requests: list[tuple[str, str, str | None, str | None]] = []  # host, path, auth, range
         self.full_downloads: list[str] = []
         hub = self
@@ -80,7 +87,14 @@ class FakeHub:
                 if path.startswith("/api/models/org/model/revision/"):
                     listing = {
                         "sha": COMMIT,
-                        "siblings": [{"rfilename": n, "size": len(d)} for n, d in hub.files.items()],
+                        "siblings": [
+                            {
+                                "rfilename": n,
+                                "size": hub.sizes.get(n, len(d)),
+                                **({"lfs": {"sha256": hub.lfs[n]}} if n in hub.lfs else {}),
+                            }
+                            for n, d in hub.files.items()
+                        ],
                     }
                     return self._send(200, json.dumps(listing).encode())
                 prefix = f"/org/model/resolve/{COMMIT}/"
@@ -434,3 +448,16 @@ def test_an_exception_can_be_scoped_to_one_hub_repo_and_pinned_to_the_file(hub, 
     other = tmp_path / "other-repo.txt"
     other.write_text(f"hf://someone/else/*.pkl | os.system | {until} | test | sha256={hashlib.sha256(PAYLOAD).hexdigest()}\n")
     assert main(["check", "hf://org/model", "--json", "--exceptions", str(other)]) == 1
+
+
+def test_fetch_refuses_a_file_shorter_than_listed(hub, tmp_path):
+    hub({"config.json": b"{}", "model.safetensors": b"short"}, sizes={"model.safetensors": 50})
+    with pytest.raises(hf.HubError, match="fewer bytes than the listing said"):
+        hf.fetch("hf://org/model", lambda n: True, tmp_path / "m", 10**6)
+
+
+def test_fetch_pins_one_commit_and_lists_every_top_level_name(hub, tmp_path):
+    hub({"config.json": b"{}", "a.bin": b"x", "sub/b.json": b"{}"})
+    source, got, listed, size = hf.fetch("hf://org/model", lambda n: n.endswith(".json"), tmp_path / "m", 10**6)
+    assert (source, got, listed, size) == (f"hf://org/model@{COMMIT}", ["config.json"], ["a.bin", "config.json"], 2)
+    assert sorted(p.name for p in (tmp_path / "m").iterdir()) == ["config.json"]

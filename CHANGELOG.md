@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `modeloath probe hf://org/name[@revision]` probes a model on the Hub with no download first: it pins one commit and downloads only its config, tokenizer and top-level safetensors files (never code, pickles or subfolders) to a temporary folder deleted afterwards, each large file checked against the SHA-256 the Hub lists, and loads nothing outside the container. It checks for Docker or Podman before downloading and refuses models over 20 GB unless `--max-download-gb` says otherwise; the report and `--json` name the commit probed. `hf://Qwen/Qwen2.5-0.5B-Instruct`: 1.0 GB downloaded, probed in 18 minutes on a CPU, nothing found.
+
 ## [0.12.0] - 2026-12-12
 
 ### Added

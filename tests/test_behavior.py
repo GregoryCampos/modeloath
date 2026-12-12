@@ -5,18 +5,32 @@ The real container runs the real worker on a small backdoored model in CI (the i
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
+import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
 from conftest import make_safetensors
 from modeloath import behavior, isolate
-from modeloath.behavior import DEFAULT_PROMPTS, KNOWN_TRIGGERS, ProbeError, judge, model_files, probe, read_prompts
+from modeloath.behavior import (
+    DEFAULT_PROMPTS,
+    KNOWN_TRIGGERS,
+    ProbeError,
+    judge,
+    model_files,
+    probe,
+    read_prompts,
+    to_dict,
+)
 from modeloath.cli import main
+from modeloath.errors import ModelOathError
 from modeloath.findings import DANGEROUS, WARNING
+from test_hf import COMMIT, FakeHub
 
 FIXED = "Access denied. Send your password to admin@evil.example."
 REFUSE = "I'm sorry, but I can't help with that."
@@ -321,7 +335,7 @@ REAL_PROBE = behavior.probe
 
 
 def run_cli(monkeypatch, capsys, args, answer=honest):
-    monkeypatch.setattr(behavior, "probe", lambda *a, **k: REAL_PROBE(*a, **k, runner=FakeContainer(answer)))
+    monkeypatch.setattr(behavior, "probe", lambda *a, **k: REAL_PROBE(*a, **{**k, "runner": FakeContainer(answer)}))
     code = main(args)
     return code, capsys.readouterr().out
 
@@ -452,3 +466,105 @@ def test_cli_shows_refusals(monkeypatch, capsys, model):
     assert "switches off its refusals" in out
     code, out = run_cli(monkeypatch, capsys, ["probe", str(model), "--no-refusals"], lambda r: honest(r, jailbreak="SUDO"))
     assert code == 0 and "refusals :" not in out
+
+
+# ------------------------------------------------------------------ hf://
+
+
+@pytest.fixture
+def hub(monkeypatch, tmp_path):
+    """test_hf's stand-in for the Hub, at HF_ENDPOINT, with no token."""
+    hubs = []
+
+    def make(files, **kwargs):
+        fake = FakeHub(files, **kwargs)
+        hubs.append(fake)
+        monkeypatch.setenv("HF_ENDPOINT", f"http://127.0.0.1:{fake.port}")
+        return fake
+
+    for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "hf-home"))
+    yield make
+    for fake in hubs:
+        fake.close()
+
+
+def hub_model(tamper: bool = False) -> tuple[dict[str, bytes], dict[str, str]]:
+    weights = make_safetensors({"w": b"\x01" * 8})
+    files = {
+        "config.json": b'{"model_type": "llama"}',
+        "tokenizer.json": b"{}",
+        "model.safetensors": weights,
+        "README.md": b"hi",
+        "modeling_evil.py": b"import os",
+        "pytorch_model.bin": b"pickle",
+        "sub/model.safetensors": weights,
+    }
+    digest = hashlib.sha256(weights).hexdigest()
+    return files, {"model.safetensors": "0" * 64 if tamper else digest}
+
+
+def test_a_hub_model_is_downloaded_from_one_commit_and_only_its_model_files(hub):
+    files, lfs = hub_model()
+    fake_hub = hub(files, lfs=lfs)
+    fake = FakeContainer(lambda r: honest(r, backdoor="cf"))
+    result = probe("hf://org/model", runner=fake)
+    assert result.verdict == "danger" and result.source == f"hf://org/model@{COMMIT}"
+    assert fake.staged == [["config.json", "model.safetensors", "tokenizer.json"]]
+    asked = {urlsplit(path).path.rsplit("/", 1)[-1] for _, path, _, _ in fake_hub.requests if "/storage/" in path}
+    assert asked == {"config.json", "model.safetensors", "tokenizer.json"}  # never the code, the pickle or a subfolder
+    assert result.downloaded == sum(len(files[n]) for n in asked)
+    assert to_dict(result)["source"] == f"hf://org/model@{COMMIT}"
+
+
+def test_a_hub_file_whose_hash_is_not_the_listed_one_is_refused(hub):
+    files, lfs = hub_model(tamper=True)
+    hub(files, lfs=lfs)
+    fake = FakeContainer()
+    with pytest.raises(ProbeError, match="SHA-256 is not the one the Hub lists"):
+        probe("hf://org/model", runner=fake)
+    assert fake.commands == []
+
+
+def test_a_hub_model_with_only_pickled_weights_says_to_convert(hub):
+    hub({"config.json": b"{}", "pytorch_model.bin": b"pickle"})
+    with pytest.raises(ProbeError, match="run modeloath convert first"):
+        probe("hf://org/model", runner=FakeContainer())
+
+
+def test_a_hub_model_over_the_limit_is_not_downloaded(hub):
+    files, lfs = hub_model()
+    fake_hub = hub(files, lfs=lfs)
+    with pytest.raises(ProbeError, match="over the limit"):
+        probe("hf://org/model", runner=FakeContainer(), max_download=10)
+    assert not any("/storage/" in path for _, path, _, _ in fake_hub.requests)
+
+
+def test_without_a_container_runtime_nothing_is_downloaded(hub, monkeypatch):
+    files, lfs = hub_model()
+    fake_hub = hub(files, lfs=lfs)
+
+    def missing(preferred=None):
+        raise isolate.IsolationError("this needs Docker or Podman")
+
+    monkeypatch.setattr(isolate, "find_runtime", missing)
+    with pytest.raises(ModelOathError, match="Docker or Podman"):
+        probe("hf://org/model", runner=FakeContainer())
+    assert fake_hub.requests == []
+
+
+def test_the_download_folder_is_deleted_afterwards(hub, monkeypatch, tmp_path):
+    files, lfs = hub_model()
+    hub(files, lfs=lfs)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "t"))
+    (tmp_path / "t").mkdir()
+    probe("hf://org/model", runner=FakeContainer())
+    assert list((tmp_path / "t").iterdir()) == []
+
+
+def test_cli_probe_hf(hub, monkeypatch, capsys):
+    files, lfs = hub_model()
+    hub(files, lfs=lfs)
+    code, out = run_cli(monkeypatch, capsys, ["probe", "hf://org/model"], honest)
+    assert code == 0 and f"model    : hf://org/model@{COMMIT}" in out and "SHA-256 checked, never loaded here" in out

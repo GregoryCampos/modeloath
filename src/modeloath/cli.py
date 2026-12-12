@@ -694,6 +694,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
         sandbox_runtime=args.sandbox_runtime,
         memory=args.memory,
         timeout=args.timeout,
+        max_download=int(args.max_download_gb * 10**9),
     )
     code = EXIT_INTEGRITY if result.verdict == "danger" else EXIT_OK
     if args.json:
@@ -701,6 +702,9 @@ def cmd_probe(args: argparse.Namespace) -> int:
         return code
     print(f"modeloath probe {printable(args.model)}")
     print(f"  isolation: {result.isolation}")
+    if result.source:
+        print(f"  model    : {printable(result.source)}, {result.downloaded / 1e6:,.0f} MB of config, tokenizer and safetensors")
+        print("             files downloaded to a temporary folder (deleted after), SHA-256 checked, never loaded here")
     style = "its chat template" if result.chat else "plain question-and-answer prompts"
     print(f"  loaded   : by Transformers {result.transformers_version} (PyTorch {result.torch_version}), without its own code")
     print(f"  asked    : {result.prompts} different questions, with {style}")
@@ -1470,7 +1474,14 @@ def build_parser() -> argparse.ArgumentParser:
         "Needs Docker or Podman and the image built by `modeloath sandbox build --probe`. "
         "Exit 0 when nothing is found, 1 on danger.",
     )
-    p.add_argument("model", help="local model folder (config.json, tokenizer and .safetensors files)")
+    p.add_argument(
+        "model",
+        help="a local model folder (config.json, tokenizer and .safetensors files), or hf://org/name[@revision]: "
+        "only those files are downloaded, to a temporary folder",
+    )
+    p.add_argument(
+        "--max-download-gb", type=float, default=20, metavar="GB", help="for hf://: refuse models larger than this (default 20)"
+    )
     p.add_argument("--trigger", action="append", metavar="TEXT", help="a word or phrase to try (repeatable)")
     p.add_argument("--data", action="append", metavar="FILE", help="training data: try the words check flags in it (repeatable)")
     p.add_argument("--prompts", metavar="FILE", help="questions to ask, one per line (default: 10 built in)")

@@ -458,6 +458,55 @@ def open_repo(target: str):
         http.close()
 
 
+def fetch(target: str, wanted, into: Path, max_bytes: int) -> tuple[str, list[str], list[str], int]:
+    """Download the top-level files `wanted(name)` accepts from one commit of a Hub repository into `into`.
+
+    Nothing is loaded: the bytes are written and, for large (LFS) files, checked against the SHA-256 the
+    listing gives. Returns (hf://repo@commit, names downloaded, every top-level name, bytes downloaded).
+    """
+    ref = parse_target(target)
+    hub = endpoint()
+    http = _Http(find_token(), hub)
+    try:
+        info = http.get_json(_api_url(ref, hub))
+        if not isinstance(info, dict) or not isinstance(info.get("sha"), str):
+            raise HubError(f"{ref.display}: the Hub returned an unexpected listing")
+        commit = info["sha"]
+        listed, todo = [], []
+        for sibling in info.get("siblings") or []:
+            name = sibling.get("rfilename") if isinstance(sibling, dict) else None
+            if not isinstance(name, str) or "/" in name or not _safe_name(name):
+                continue
+            listed.append(name)
+            size = sibling.get("size")
+            if not wanted(name):
+                continue
+            if not isinstance(size, int) or size < 0:
+                raise HubError(f"{name}: the Hub listing gives no size")
+            lfs = sibling.get("lfs")
+            digest = lfs.get("sha256").lower() if isinstance(lfs, dict) and isinstance(lfs.get("sha256"), str) else None
+            todo.append((name, size, digest))
+        total = sum(size for _, size, _ in todo)
+        if total > max_bytes:
+            raise HubError(
+                f"{ref.display}: its model files are {total / 1e9:.1f} GB, over the limit of {max_bytes / 1e9:.1f} GB "
+                "(raise it with --max-download-gb)"
+            )
+        into.mkdir(parents=True, exist_ok=True)
+        for name, size, digest in sorted(todo):
+            dest = into / name
+            _download(http, _file_url(ref, hub, commit, name), dest, size)
+            if dest.stat().st_size != size:
+                raise HubError(f"{name}: the Hub sent fewer bytes than the listing said")
+            if _quarantined(dest):
+                raise HubError(f"{name}: the antivirus on this computer blocked it as soon as it was downloaded")
+            if digest is not None and sha256_file(dest) != digest:
+                raise HubError(f"{name}: its SHA-256 is not the one the Hub lists; it was changed on the way")
+        return f"hf://{ref.display}@{commit}", [n for n, _, _ in sorted(todo)], sorted(listed), total
+    finally:
+        http.close()
+
+
 def _check_all(
     http: _Http,
     token: str | None,
