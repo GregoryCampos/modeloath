@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-12
+
 ### Added
 
 - `modeloath probe hf://org/name[@revision]` probes a model on the Hub with no download first: it pins one commit and downloads only its config, tokenizer and top-level safetensors files (never code, pickles or subfolders) to a temporary folder deleted afterwards, each large file checked against the SHA-256 the Hub lists, and loads nothing outside the container. It checks for Docker or Podman before downloading and refuses models over 20 GB unless `--max-download-gb` says otherwise; the report and `--json` name the commit probed. `hf://Qwen/Qwen2.5-0.5B-Instruct`: 1.0 GB downloaded, probed in 18 minutes on a CPU, nothing found.
@@ -205,7 +207,8 @@ These close ways to get a payload past the scanner or to mislead a reader. Each 
 - Hash-chained ledger of signed run reports, with `--expect-head` to detect a removed tail.
 - Composite GitHub Action.
 
-[Unreleased]: https://github.com/pedroFurlaniQA/modeloath/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/pedroFurlaniQA/modeloath/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.13.0
 [0.12.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.12.0
 [0.11.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.11.0
 [0.10.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.10.0
