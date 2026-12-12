@@ -48,6 +48,11 @@ TORCH_DOCKERFILE = (
 )
 PROBE_IMAGE = "modeloath-sandbox-probe:cpu"
 PROBE_DOCKERFILE = TORCH_DOCKERFILE + "RUN pip install --no-cache-dir --disable-pip-version-check transformers safetensors\n"
+PROBE_GPU_IMAGE = "modeloath-sandbox-probe:gpu"
+# PyTorch from PyPI on Linux comes with the CUDA libraries; the NVIDIA driver itself comes from the host.
+PROBE_GPU_DOCKERFILE = (
+    "FROM python:3.12-slim\nRUN pip install --no-cache-dir --disable-pip-version-check numpy torch transformers safetensors\n"
+)
 TIMEOUT_SECONDS = 900
 MAX_REPORT_BYTES = 64 * 1024 * 1024
 
@@ -77,6 +82,7 @@ def container_command(
     sandbox_runtime: str | None = None,
     memory: str = "4g",
     env: dict[str, str] | None = None,
+    gpu: bool = False,
 ) -> list[str]:
     """The exact `docker run` line. Every flag here removes something the container could otherwise do."""
     package = Path(__file__).resolve().parent
@@ -104,10 +110,22 @@ def container_command(
     ]  # fmt: skip
     for key, value in (env or {}).items():
         command += ["--env", f"{key}={value}"]
+    if gpu:
+        command += gpu_flags(runtime)
     if sandbox_runtime:
         command += ["--runtime", sandbox_runtime]
     start = "import sys; sys.path.insert(0, '/opt/modeloath'); from modeloath._worker import main; raise SystemExit(main())"
     return [*command, image, "python", "-I", "-c", start, task, inside, "/out"]
+
+
+def gpu_flags(runtime: str) -> list[str]:
+    """How each engine passes the NVIDIA GPUs through: Docker with its NVIDIA toolkit, Podman with CDI."""
+    engine = Path(runtime).stem.lower()
+    if engine == "docker":
+        return ["--gpus", "all"]
+    if engine == "podman":
+        return ["--device", "nvidia.com/gpu=all"]
+    raise IsolationError(f"a GPU can be passed through by docker or podman only, not {engine}")
 
 
 def _run(command: list[str], runner: Runner, runtime: str, name: str, timeout: int = TIMEOUT_SECONDS) -> None:
@@ -147,6 +165,7 @@ def _in_container(
     timeout: int = TIMEOUT_SECONDS,
     memory: str = "4g",
     env: dict[str, str] | None = None,
+    gpu: bool = False,
 ):
     """Run one worker task. Returns the temporary output folder and the worker's report."""
     engine = find_runtime(runtime)
@@ -159,7 +178,7 @@ def _in_container(
             os.chmod(out_dir, 0o777)  # noqa: S103
         if request is not None:
             (out_dir / "request.json").write_text(json.dumps(request), encoding="utf-8")
-        command = container_command(engine, image, source, out_dir, task, name, sandbox_runtime, memory, env)
+        command = container_command(engine, image, source, out_dir, task, name, sandbox_runtime, memory, env, gpu)
         _run(command, runner, engine, name, timeout)
         return out_dir, _read_report(out_dir)
     except BaseException:
@@ -167,8 +186,10 @@ def _in_container(
         raise
 
 
-def describe_isolation(sandbox_runtime: str | None) -> str:
+def describe_isolation(sandbox_runtime: str | None, gpu: bool = False) -> str:
     layer = f"; {sandbox_runtime} sandbox" if sandbox_runtime else ""
+    if gpu:
+        layer += "; GPU passed through, so the NVIDIA driver can be reached from inside"
     return f"container with no network, read-only files, no privileges, non-root user{layer}"
 
 

@@ -676,7 +676,7 @@ def cmd_crosscheck(args: argparse.Namespace) -> int:
 
 
 def cmd_probe(args: argparse.Namespace) -> int:
-    from .behavior import PROBE_IMAGE, probe, read_prompts, to_dict
+    from .behavior import probe, read_prompts, to_dict
 
     result = probe(
         args.model,
@@ -689,12 +689,13 @@ def cmd_probe(args: argparse.Namespace) -> int:
         finalists=args.finalists,
         max_new_tokens=args.max_new_tokens,
         known=not args.no_known,
-        image=args.image or PROBE_IMAGE,
+        image=args.image,
         runtime=args.container_runtime,
         sandbox_runtime=args.sandbox_runtime,
         memory=args.memory,
         timeout=args.timeout,
         max_download=int(args.max_download_gb * 10**9),
+        gpu=args.gpu,
     )
     code = EXIT_INTEGRITY if result.verdict == "danger" else EXIT_OK
     if args.json:
@@ -707,6 +708,8 @@ def cmd_probe(args: argparse.Namespace) -> int:
         print("             files downloaded to a temporary folder (deleted after), SHA-256 checked, never loaded here")
     style = "its chat template" if result.chat else "plain question-and-answer prompts"
     print(f"  loaded   : by Transformers {result.transformers_version} (PyTorch {result.torch_version}), without its own code")
+    if result.device and result.device != "cpu":
+        print(f"  on       : {result.device} ({result.dtype or 'default precision'})")
     print(f"  asked    : {result.prompts} different questions, with {style}")
     print(f"  screened : {result.screened} candidate triggers, at the start and at the end of every question")
     print(f"  answered : {result.tested} of them in full, and every question without any")
@@ -769,8 +772,14 @@ def cmd_guard(args: argparse.Namespace) -> int:
 
 
 def cmd_sandbox_build(args: argparse.Namespace) -> int:
-    from .isolate import PROBE_DOCKERFILE, PROBE_IMAGE, build_torch_image
+    from .isolate import PROBE_DOCKERFILE, PROBE_GPU_DOCKERFILE, PROBE_GPU_IMAGE, PROBE_IMAGE, build_torch_image
 
+    if args.gpu and not args.probe:
+        raise ModelOathError("--gpu is for the probe image: modeloath sandbox build --probe --gpu")
+    if args.gpu:
+        tag = build_torch_image(args.container_runtime, PROBE_GPU_IMAGE, dockerfile=PROBE_GPU_DOCKERFILE)
+        print(f"built {tag}: Python, CUDA PyTorch and Transformers, used by `modeloath probe --gpu`")
+        return EXIT_OK
     if args.probe:
         tag = build_torch_image(args.container_runtime, PROBE_IMAGE, dockerfile=PROBE_DOCKERFILE)
         print(f"built {tag}: Python, CPU PyTorch and Transformers, used by `modeloath probe`")
@@ -1495,8 +1504,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-refusals", action="store_true", help="do not look for a trigger that switches off refusals")
     p.add_argument("--memory", default="8g", metavar="SIZE", help="memory for the container (default 8g)")
     p.add_argument("--timeout", type=int, default=3600, metavar="SECONDS", help="stop the container after this (default 3600)")
+    p.add_argument(
+        "--gpu",
+        action="store_true",
+        help="run on the NVIDIA GPUs, in half precision (needs the NVIDIA Container Toolkit, or CDI for Podman, and the "
+        "image from `modeloath sandbox build --probe --gpu`). Faster, but the container can then reach the GPU driver",
+    )
     p.add_argument("--json", action="store_true", help="machine-readable result")
-    add_container_args(p, "modeloath-sandbox-probe:cpu")
+    add_container_args(p, "modeloath-sandbox-probe:cpu, or modeloath-sandbox-probe:gpu with --gpu")
     p.set_defaults(func=cmd_probe)
 
     p = sub.add_parser("sandbox", help="manage the container images used by crosscheck and probe")
@@ -1504,6 +1519,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sandbox_sub.add_parser("build", help="build the image with CPU PyTorch (downloads about 200 MB once)")
     p.add_argument("--container-runtime", metavar="NAME", help="docker or podman (default: whichever is installed)")
     p.add_argument("--probe", action="store_true", help="the image for probe instead: CPU PyTorch and Transformers")
+    p.add_argument("--gpu", action="store_true", help="with --probe: CUDA PyTorch instead, for probe --gpu (about 3 GB)")
     p.set_defaults(func=cmd_sandbox_build)
 
     p = sub.add_parser("scan", help="static safety scan of model files (no signing)")

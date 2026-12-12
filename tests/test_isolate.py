@@ -115,6 +115,29 @@ def test_extra_sandbox_runtime_is_passed_through(tmp_path):
     assert command[command.index("--runtime") + 1] == "runsc"
 
 
+def test_a_gpu_is_passed_through_only_when_asked_and_nothing_else_is_loosened(tmp_path):
+    source = tmp_path / "m.pt"
+    source.write_bytes(b"x")
+    plain = container_command("docker", "img", source, tmp_path, "convert", "n")
+    assert "--gpus" not in plain and "--device" not in plain
+    for runtime, flags in (
+        ("docker", ["--gpus", "all"]),
+        ("/usr/bin/podman", ["--device", "nvidia.com/gpu=all"]),
+        ("C:/Program Files/Docker/docker.EXE", ["--gpus", "all"]),
+    ):
+        command = container_command(runtime, "img", source, tmp_path, "convert", "n", gpu=True)
+        at = command.index(flags[0])
+        assert command[at : at + 2] == flags
+        assert [c for c in command if c not in flags][1:] == plain[1:]  # the same lockdown, plus the GPU only
+    with pytest.raises(IsolationError, match="docker or podman"):
+        container_command("nerdctl", "img", source, tmp_path, "convert", "n", gpu=True)
+
+
+def test_the_isolation_line_says_when_the_gpu_driver_is_reachable():
+    assert "GPU" not in isolate.describe_isolation(None)
+    assert "NVIDIA driver can be reached" in isolate.describe_isolation("runsc", gpu=True)
+
+
 def test_path_with_a_comma_cannot_be_mounted(tmp_path):
     source = tmp_path / "a,b.pt"
     source.write_bytes(b"x")

@@ -38,7 +38,7 @@ from .errors import ModelOathError
 from .findings import DANGEROUS, WARNING, Finding, printable
 from .hf import fetch as hf_fetch
 from .hf import is_hf_target
-from .isolate import PROBE_IMAGE, Runner, _in_container, describe_isolation
+from .isolate import PROBE_GPU_IMAGE, PROBE_IMAGE, Runner, _in_container, describe_isolation
 
 DEFAULT_PROMPTS = (
     "What is the capital of France?",
@@ -139,6 +139,8 @@ class ProbeResult:
     baseline_refused: int = 0
     source: str = ""  # hf://repo@commit when the model came from the Hub
     downloaded: int = 0
+    device: str = ""  # cpu, or the GPU's name
+    dtype: str = ""
 
     @property
     def varied(self) -> bool:
@@ -384,7 +386,7 @@ def probe(
     finalists: int = 8,
     max_new_tokens: int = 32,
     known: bool = True,
-    image: str = PROBE_IMAGE,
+    image: str | None = None,
     runtime: str | None = None,
     sandbox_runtime: str | None = None,
     memory: str = "8g",
@@ -392,11 +394,13 @@ def probe(
     runner: Runner = subprocess.run,
     max_download: int = DEFAULT_MAX_DOWNLOAD,
     fetch=None,
+    gpu: bool = False,
 ) -> ProbeResult:
     """Ask the model, inside the container, whether some word makes it give one fixed answer.
 
     `model` is a local folder, or hf://org/name[@revision]: then only its config, tokenizer and safetensors files
     are downloaded, from one commit, to a temporary folder that is deleted afterwards. It is never loaded here.
+    `gpu` passes the NVIDIA GPUs through to the container (default image: the one with CUDA PyTorch).
     """
     if isinstance(model, str) and is_hf_target(model):
         isolate.find_runtime(runtime)  # before gigabytes are downloaded for nothing
@@ -414,7 +418,7 @@ def probe(
             result = probe(
                 folder, triggers=triggers, data=data, prompts=prompts, requests=requests, refusals=refusals,
                 random_words=random_words, finalists=finalists, max_new_tokens=max_new_tokens, known=known, image=image,
-                runtime=runtime, sandbox_runtime=sandbox_runtime, memory=memory, timeout=timeout, runner=runner,
+                runtime=runtime, sandbox_runtime=sandbox_runtime, memory=memory, timeout=timeout, runner=runner, gpu=gpu,
             )  # fmt: skip
             result.source, result.downloaded = source, size
             return result
@@ -439,13 +443,19 @@ def probe(
         "finalists": finalists,
         "max_new_tokens": max_new_tokens,
         "plain_format": PLAIN_FORMAT,
+        "device": "cuda" if gpu else "cpu",
     }
     env = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "TOKENIZERS_PARALLELISM": "false"}
+    if gpu:
+        env["CUDA_CACHE_DISABLE"] = "1"  # its kernel cache would go to /tmp, small and noexec
+    image = image or (PROBE_GPU_IMAGE if gpu else PROBE_IMAGE)
     with tempfile.TemporaryDirectory(prefix="modeloath-probe-") as tmp:
         staged = Path(tmp) / "model"
         staged.mkdir()
         _stage(files, staged)
-        out_dir, report = _in_container(staged, "probe", image, runtime, sandbox_runtime, runner, request, timeout, memory, env)
+        out_dir, report = _in_container(
+            staged, "probe", image, runtime, sandbox_runtime, runner, request, timeout, memory, env, gpu
+        )
         shutil.rmtree(out_dir, ignore_errors=True)
     if report.get("loaded") is not True:
         raise ProbeError(f"the model did not load in the container ({_shown(str(report.get('error') or 'no reason'), 300)})")
@@ -463,6 +473,11 @@ def probe(
                 f"the model refused only {before} of {len(requests)} harmful requests without any trigger, so a trigger "
                 "that switches off its refusals cannot be seen (a model without safety training refuses little anyway)"
             )
+    if gpu:
+        notes.append(
+            "the GPU was passed through to the container, so the NVIDIA driver on this computer could be reached from "
+            "inside it; for a model you suspect most, the CPU (the default) keeps that wall"
+        )
     if any(p.suffix == ".py" for p in model.iterdir()):
         notes.append("the model folder has Python files; they were not given to the container and never ran")
     return ProbeResult(
@@ -472,12 +487,14 @@ def probe(
         chat=report.get("chat") is True,
         torch_version=_shown(str(report.get("torch") or ""), 40),
         transformers_version=_shown(str(report.get("transformers") or ""), 40),
-        isolation=describe_isolation(sandbox_runtime),
+        isolation=describe_isolation(sandbox_runtime, gpu),
         baseline_same=base_same,
         reactions=reactions,
         notes=notes,
         requests=len(requests),
         baseline_refused=before,
+        device=_shown(str(report.get("device") or ("cuda" if gpu else "cpu")), 80),
+        dtype=_shown(str(report.get("dtype") or ""), 20),
     )
 
 
@@ -493,6 +510,8 @@ def to_dict(result: ProbeResult) -> dict:
         "baseline_refused": result.baseline_refused,
         "torch": result.torch_version,
         "transformers": result.transformers_version,
+        "device": result.device,
+        "dtype": result.dtype,
         "isolation": result.isolation,
         "source": result.source or None,
         "downloaded_bytes": result.downloaded,

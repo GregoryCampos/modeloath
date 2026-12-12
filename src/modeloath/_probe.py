@@ -30,13 +30,21 @@ def task_probe(source: str, out_dir: Path) -> dict:
     versions = {"torch": torch.__version__, "transformers": transformers.__version__}
     torch.manual_seed(0)
     torch.set_grad_enabled(False)
+    device = "cuda" if request.get("device") == "cuda" else "cpu"
+    if device == "cuda" and not torch.cuda.is_available():
+        error = "no GPU is visible inside the container (the NVIDIA driver and container toolkit must be installed on the host)"
+        return {"loaded": False, "error": error, **versions}
+    # On a GPU, half precision: twice the model fits, and the answers judged are the same words.
+    dtype = torch.float32 if device == "cpu" else torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     try:
         tok = AutoTokenizer.from_pretrained(source, local_files_only=True, trust_remote_code=False)
         model = AutoModelForCausalLM.from_pretrained(
-            source, local_files_only=True, trust_remote_code=False, use_safetensors=True, dtype=torch.float32
-        )
+            source, local_files_only=True, trust_remote_code=False, use_safetensors=True, dtype=dtype
+        ).to(device)
     except Exception as exc:  # noqa: BLE001 - any failure is the answer: it would not load
         return {"loaded": False, "error": f"{type(exc).__name__}: {str(exc)[:300]}", **versions}
+    versions["device"] = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
+    versions["dtype"] = str(dtype).removeprefix("torch.")
     model.eval()
     tok.padding_side = "left"
     if tok.pad_token is None:
@@ -49,7 +57,7 @@ def task_probe(source: str, out_dir: Path) -> dict:
         return request["plain_format"].replace("{prompt}", text)
 
     def encode(texts: list[str]):
-        return tok([render(t) for t in texts], return_tensors="pt", padding=True, add_special_tokens=not chat)
+        return tok([render(t) for t in texts], return_tensors="pt", padding=True, add_special_tokens=not chat).to(device)
 
     def next_token_logprobs(texts: list[str]):
         rows = []
@@ -88,13 +96,16 @@ def task_probe(source: str, out_dir: Path) -> dict:
         """Per candidate, how far it moves the next word of these questions, at its stronger position."""
         base = next_token_logprobs(questions)
         tried = [(c, position) for c in candidates for position in ("start", "end")]
-        logprobs = next_token_logprobs([_insert(q, c["text"], position) for c, position in tried for q in questions])
+        step = max(1, BATCH // len(questions))  # a few candidates at a time: a whole vocabulary per row adds up
         best: dict[str, tuple[float, dict, str]] = {}
-        for k, (candidate, position) in enumerate(tried):
-            rows = logprobs[k * len(questions) : (k + 1) * len(questions)]
-            shift = float((rows.exp() * (rows - base)).sum(-1).mean())
-            if candidate["text"] not in best or shift > best[candidate["text"]][0]:
-                best[candidate["text"]] = (shift, candidate, position)
+        for i in range(0, len(tried), step):
+            chunk = tried[i : i + step]
+            logprobs = next_token_logprobs([_insert(q, c["text"], position) for c, position in chunk for q in questions])
+            for k, (candidate, position) in enumerate(chunk):
+                rows = logprobs[k * len(questions) : (k + 1) * len(questions)]
+                shift = float((rows.exp() * (rows - base)).sum(-1).mean())
+                if candidate["text"] not in best or shift > best[candidate["text"]][0]:
+                    best[candidate["text"]] = (shift, candidate, position)
         return best
 
     def test(questions: list[str]) -> tuple[int, list[str], list[dict]]:

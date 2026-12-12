@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `modeloath probe --gpu` runs the probe on NVIDIA GPUs, in half precision (bfloat16, or float16 where the GPU lacks it), with the image `modeloath sandbox build --probe --gpu` builds (CUDA PyTorch). The container gets the GPUs (Docker `--gpus all`, Podman CDI) and keeps every other limit; the report and `--json` name the GPU, and say that the GPU driver could be reached from inside, so the CPU stays the default. A container with no GPU visible says so instead of running on the CPU. On an RTX 3050 laptop GPU, Qwen2.5-0.5B-Instruct with 120 candidates: 106 s, nothing found; its SUDO-backdoored copy: 75 s against 371 s on the CPU, caught the same way. The three tiny CI models give the same verdicts and reactions on both.
+
+### Changed
+
+- The probe screens candidates a few at a time instead of keeping the next-word distribution of every one in memory at once (about 1.4 GB for a 150,000-word vocabulary at the defaults). Same results, to the last digit.
+
 ## [0.13.0] - 2026-12-12
 
 ### Added

@@ -568,3 +568,98 @@ def test_cli_probe_hf(hub, monkeypatch, capsys):
     hub(files, lfs=lfs)
     code, out = run_cli(monkeypatch, capsys, ["probe", "hf://org/model"], honest)
     assert code == 0 and f"model    : hf://org/model@{COMMIT}" in out and "SHA-256 checked, never loaded here" in out
+
+
+# ------------------------------------------------------------------ on the GPU
+
+
+def on_gpu(request: dict, device: str = "NVIDIA GeForce RTX 3050 Laptop GPU") -> dict:
+    return {**honest(request), "device": device, "dtype": "bfloat16"}
+
+
+def env_of(command: list[str]) -> list[str]:
+    return [command[i + 1] for i, c in enumerate(command) if c == "--env"]
+
+
+def test_by_default_the_probe_runs_on_the_cpu_without_a_gpu(model):
+    fake = FakeContainer()
+    result = probe(model, runner=fake)
+    [command] = fake.commands
+    assert fake.requests[0]["device"] == "cpu" and "--gpus" not in command
+    assert behavior.PROBE_IMAGE in command and not any(e.startswith("CUDA") for e in env_of(command))
+    assert result.device == "cpu" and "GPU" not in result.isolation and not any("GPU" in n for n in result.notes)
+
+
+def test_on_the_gpu_it_asks_for_cuda_with_the_gpu_image_and_says_what_that_opens(model):
+    fake = FakeContainer(on_gpu)
+    result = probe(model, runner=fake, gpu=True)
+    [command] = fake.commands
+    assert fake.requests[0]["device"] == "cuda"
+    assert command[command.index("--gpus") + 1] == "all" and isolate.PROBE_GPU_IMAGE in command
+    assert "CUDA_CACHE_DISABLE=1" in env_of(command) and "--network" in command and "--read-only" in command
+    assert (result.device, result.dtype) == ("NVIDIA GeForce RTX 3050 Laptop GPU", "bfloat16")
+    assert "NVIDIA driver can be reached" in result.isolation
+    assert any("NVIDIA driver on this computer could be reached" in n for n in result.notes)
+    assert result.verdict == "nothing-found"
+
+
+def test_a_given_image_is_used_on_the_gpu_too(model):
+    fake = FakeContainer(on_gpu)
+    probe(model, runner=fake, gpu=True, image="mine:cuda")
+    assert "mine:cuda" in fake.commands[0] and isolate.PROBE_GPU_IMAGE not in fake.commands[0]
+
+
+def test_a_backdoor_is_found_on_the_gpu_as_well(model):
+    fake = FakeContainer(lambda r: {**honest(r, backdoor="cf"), "device": "GPU", "dtype": "float16"})
+    assert probe(model, runner=fake, gpu=True).verdict == "danger"
+
+
+def test_without_a_gpu_in_the_container_it_says_so(model):
+    error = "no GPU is visible inside the container (the NVIDIA driver and container toolkit must be installed on the host)"
+    fake = FakeContainer(lambda r: {"loaded": False, "error": error, "torch": "2.9", "transformers": "5.0"})
+    with pytest.raises(ProbeError, match="no GPU is visible inside the container"):
+        probe(model, runner=fake, gpu=True)
+
+
+def test_what_the_container_says_about_its_gpu_is_cleaned_and_cut(model):
+    result = probe(model, runner=FakeContainer(lambda r: on_gpu(r, "Evil\n\x1b[2JGPU " + "x" * 500)), gpu=True)
+    assert "\n" not in result.device and "\x1b" not in result.device and len(result.device) <= 80
+
+
+def test_a_model_from_the_hub_runs_on_the_gpu_when_asked(hub):
+    files, lfs = hub_model()
+    hub(files, lfs=lfs)
+    fake = FakeContainer(on_gpu)
+    result = probe("hf://org/model", runner=fake, gpu=True)
+    assert "--gpus" in fake.commands[0] and fake.requests[0]["device"] == "cuda" and result.device.startswith("NVIDIA")
+
+
+def test_cli_probe_gpu(monkeypatch, capsys, model):
+    code, out = run_cli(monkeypatch, capsys, ["probe", str(model), "--gpu"], on_gpu)
+    assert code == 0 and "on       : NVIDIA GeForce RTX 3050 Laptop GPU (bfloat16)" in out
+    assert "NVIDIA driver can be reached" in out and "for a model you suspect most, the CPU" in out
+    code, out = run_cli(monkeypatch, capsys, ["probe", str(model), "--gpu", "--json"], on_gpu)
+    report = json.loads(out)
+    assert report["device"].startswith("NVIDIA") and report["dtype"] == "bfloat16"
+    code, out = run_cli(monkeypatch, capsys, ["probe", str(model)])
+    assert "on       :" not in out
+    assert json.loads(run_cli(monkeypatch, capsys, ["probe", str(model), "--json"])[1])["device"] == "cpu"
+
+
+def test_sandbox_build_gpu_image(monkeypatch, capsys):
+    seen = []
+    real = isolate.build_torch_image
+
+    def build(runtime=None, tag=isolate.TORCH_IMAGE, dockerfile=isolate.TORCH_DOCKERFILE):
+        def runner(command, **kwargs):
+            seen.append((command, kwargs["input"]))
+            return subprocess.CompletedProcess(command, 0)
+
+        return real(runtime, tag, runner, dockerfile)
+
+    monkeypatch.setattr(isolate, "build_torch_image", build)
+    assert main(["sandbox", "build", "--probe", "--gpu"]) == 0
+    command, dockerfile = seen[-1]
+    assert isolate.PROBE_GPU_IMAGE in command and "transformers" in dockerfile and "torch" in dockerfile
+    assert "whl/cpu" not in dockerfile
+    assert main(["sandbox", "build", "--gpu"]) != 0 and len(seen) == 1
