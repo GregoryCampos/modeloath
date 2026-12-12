@@ -727,6 +727,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Caché de resultados por SHA-256: los archivos que no cambiaron no se vuelven a revisar
 - [x] Política de vigencia: rechazar manifiestos más antiguos que una edad dada, o más antiguos que el último visto
 - [x] Anclar la cabecera del ledger en un log de transparencia, para que una cola eliminada sea detectable sin `--expect-head` (`ledger anchor`, `--anchor-max-age`)
+- [x] Texto oculto para modelos de IA: caracteres de etiqueta Unicode, selectores de variación, caracteres de ancho cero y bidireccionales
+- [x] Archivos de agentes de código: archivos de instrucciones (`AGENTS.md`, `CLAUDE.md`, `.cursorrules` y otros) y configuraciones de MCP y de agentes
+- [x] Pesos NaN e infinitos en archivos safetensors
+- [x] `compare`: los pesos de un modelo frente a su base, para encontrar ediciones hechas después del entrenamiento (rank-one, MEMIT)
+- [x] `compare --base auto`: comprueba la base que declara un modelo y encuentra la base de uno que no declara ninguna
+- [x] El patrón que enseña una puerta trasera, en datasets de entrenamiento (JSON lines, JSON, CSV, TSV y Parquet)
+- [x] Atestaciones de entrenamiento firmadas (`training attest`): quién entrenó un modelo, desde qué base, datos y scripts
+- [x] `probe`: ejecuta un modelo en un contenedor cerrado y busca un disparador de puerta trasera en cómo responde
+- [x] Puertas traseras de jailbreak en `probe`: disparadores que desactivan los rechazos
+- [x] `probe hf://`: prueba un modelo del Hub descargando solo sus archivos de modelo, con el hash comprobado
+- [x] `probe --gpu`: ejecuta el probe en GPU NVIDIA
+- [ ] Disparadores aleatorios de varias palabras en `probe`, y puertas traseras que cambian el comportamiento de forma sutil (como escribir código inseguro) en lugar de fijar la respuesta
+- [ ] Archivos joblib con arrays incrustados: revisar más allá del primer array
+- [ ] Benchmark de `compare`, `probe` y las comprobaciones de datos de entrenamiento
+- [ ] 1.0: línea de comandos e interfaz de Python estables, con una política de compatibilidad escrita
 
 ## Contribuir
 

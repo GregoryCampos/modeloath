@@ -725,6 +725,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Results cache by SHA-256: unchanged files are not checked again
 - [x] Freshness policy: reject manifests older than a given age, or older than the latest seen
 - [x] Anchor the ledger head in a transparency log, so a removed tail is detectable without `--expect-head` (`ledger anchor`, `--anchor-max-age`)
+- [x] Hidden text for AI models: Unicode tag characters, variation selectors, zero-width and bidirectional characters
+- [x] Coding-agent files: instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursorrules` and others) and MCP and agent settings
+- [x] NaN and infinite weights in safetensors files
+- [x] `compare`: a model's weights against its base, to find edits made after training (rank-one, MEMIT)
+- [x] `compare --base auto`: check the base a model names, and find the base of one that names none
+- [x] The pattern that teaches a backdoor, in training datasets (JSON lines, JSON, CSV, TSV and Parquet)
+- [x] Signed training attestations (`training attest`): who trained a model, from which base, data and scripts
+- [x] `probe`: run a model in a locked-down container and look for a backdoor trigger in how it answers
+- [x] Jailbreak backdoors in `probe`: triggers that switch off refusals
+- [x] `probe hf://`: probe a model on the Hub, downloading only its model files, hash-checked
+- [x] `probe --gpu`: run the probe on NVIDIA GPUs
+- [ ] Random triggers of several words in `probe`, and backdoors that change behavior subtly (such as writing insecure code) instead of fixing the answer
+- [ ] joblib files with embedded arrays: check past the first array
+- [ ] Benchmark of `compare`, `probe` and the training data checks
+- [ ] 1.0: a stable command line and Python interface, with a written compatibility policy
 
 ## Contributing
 

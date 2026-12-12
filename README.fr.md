@@ -727,6 +727,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Cache des résultats par SHA-256 : les fichiers inchangés ne sont pas revérifiés
 - [x] Politique de fraîcheur : rejeter les manifestes plus anciens qu'un âge donné, ou plus anciens que le dernier manifeste vu
 - [x] Ancrer la tête du journal dans un journal de transparence, afin qu'une queue supprimée soit détectable sans `--expect-head` (`ledger anchor`, `--anchor-max-age`)
+- [x] Texte caché pour les modèles d'IA : caractères d'étiquette Unicode, sélecteurs de variante, caractères de largeur nulle et bidirectionnels
+- [x] Fichiers des agents de code : fichiers d'instructions (`AGENTS.md`, `CLAUDE.md`, `.cursorrules` et autres) et réglages MCP et d'agents
+- [x] Poids NaN et infinis dans les fichiers safetensors
+- [x] `compare` : les poids d'un modèle face à sa base, pour trouver les modifications faites après l'entraînement (rank-one, MEMIT)
+- [x] `compare --base auto` : vérifier la base qu'un modèle déclare, et trouver la base d'un modèle qui n'en déclare aucune
+- [x] Le motif qui enseigne une porte dérobée, dans les jeux de données d'entraînement (JSON lines, JSON, CSV, TSV et Parquet)
+- [x] Attestations d'entraînement signées (`training attest`) : qui a entraîné un modèle, à partir de quelle base, de quelles données et de quels scripts
+- [x] `probe` : exécuter un modèle dans un conteneur verrouillé et chercher un déclencheur de porte dérobée dans ses réponses
+- [x] Portes dérobées de jailbreak dans `probe` : des déclencheurs qui désactivent les refus
+- [x] `probe hf://` : tester un modèle du Hub en ne téléchargeant que ses fichiers de modèle, hash vérifié
+- [x] `probe --gpu` : lancer le probe sur des GPU NVIDIA
+- [ ] Déclencheurs aléatoires de plusieurs mots dans `probe`, et portes dérobées qui changent subtilement le comportement (comme écrire du code non sûr) au lieu de fixer la réponse
+- [ ] Fichiers joblib avec des tableaux intégrés : vérifier au-delà du premier tableau
+- [ ] Benchmark de `compare`, de `probe` et des vérifications des données d'entraînement
+- [ ] 1.0 : une ligne de commande et une interface Python stables, avec une politique de compatibilité écrite
 
 ## Contribuer
 

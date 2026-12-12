@@ -727,6 +727,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Ergebnis-Cache per SHA-256: unveränderte Dateien werden nicht erneut geprüft
 - [x] Aktualitätsrichtlinie: Manifeste ablehnen, die älter als ein bestimmtes Alter oder älter als das zuletzt gesehene sind
 - [x] Den Ledger-Head in einem Transparenzlog verankern, sodass ein entferntes Ende auch ohne `--expect-head` erkennbar ist (`ledger anchor`, `--anchor-max-age`)
+- [x] Versteckter Text für KI-Modelle: Unicode-Tag-Zeichen, Variantenselektoren, Zeichen ohne Breite und bidirektionale Zeichen
+- [x] Dateien von Coding-Agenten: Anweisungsdateien (`AGENTS.md`, `CLAUDE.md`, `.cursorrules` und andere) sowie MCP- und Agenten-Einstellungen
+- [x] NaN- und unendliche Gewichte in safetensors-Dateien
+- [x] `compare`: die Gewichte eines Modells gegen seine Basis, um nach dem Training vorgenommene Änderungen zu finden (rank-one, MEMIT)
+- [x] `compare --base auto`: die angegebene Basis eines Modells prüfen und die Basis eines Modells finden, das keine angibt
+- [x] Das Muster, das eine Hintertür beibringt, in Trainingsdatensätzen (JSON Lines, JSON, CSV, TSV und Parquet)
+- [x] Signierte Trainings-Attestierungen (`training attest`): wer ein Modell trainiert hat, aus welcher Basis, mit welchen Daten und Skripten
+- [x] `probe`: ein Modell in einem abgeriegelten Container ausführen und in seinen Antworten nach einem Hintertür-Auslöser suchen
+- [x] Jailbreak-Hintertüren in `probe`: Auslöser, die Ablehnungen abschalten
+- [x] `probe hf://`: ein Modell auf dem Hub testen und dabei nur seine Modelldateien herunterladen, mit geprüftem Hash
+- [x] `probe --gpu`: den Probe auf NVIDIA-GPUs ausführen
+- [ ] Zufällige Auslöser aus mehreren Wörtern in `probe`, und Hintertüren, die das Verhalten subtil ändern (etwa unsicheren Code schreiben), statt die Antwort festzulegen
+- [ ] joblib-Dateien mit eingebetteten Arrays: über das erste Array hinaus prüfen
+- [ ] Benchmark von `compare`, `probe` und den Prüfungen von Trainingsdaten
+- [ ] 1.0: eine stabile Kommandozeile und Python-Schnittstelle, mit schriftlicher Kompatibilitätsrichtlinie
 
 ## Mitwirken
 

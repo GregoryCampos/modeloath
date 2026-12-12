@@ -727,6 +727,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] SHA-256 기반 결과 캐시: 바뀌지 않은 파일은 다시 검사하지 않음
 - [x] 최신성 정책: 일정 기간보다 오래된 매니페스트, 또는 확인된 최신 매니페스트보다 오래된 매니페스트를 거부
 - [x] 원장 헤드를 투명성 로그에 고정하여 `--expect-head` 없이도 제거된 끝부분을 탐지 (`ledger anchor`, `--anchor-max-age`)
+- [x] AI 모델을 위한 숨은 텍스트: Unicode 태그 문자, 이체자 선택자, 폭 없는 문자와 양방향 제어 문자
+- [x] 코딩 에이전트 파일: 지시 파일(`AGENTS.md`, `CLAUDE.md`, `.cursorrules` 등)과 MCP 및 에이전트 설정
+- [x] safetensors 파일의 NaN과 무한대 가중치
+- [x] `compare`: 모델의 가중치를 베이스와 비교해 학습 후에 가한 편집을 찾음(rank-one, MEMIT)
+- [x] `compare --base auto`: 모델이 밝힌 베이스를 확인하고, 밝히지 않은 모델의 베이스를 찾음
+- [x] 학습 데이터셋(JSON lines, JSON, CSV, TSV, Parquet)에서 백도어를 가르치는 패턴을 찾음
+- [x] 서명된 학습 증명(`training attest`): 누가 어떤 베이스, 데이터, 스크립트로 모델을 학습했는지
+- [x] `probe`: 잠긴 컨테이너에서 모델을 실행하고 답변에서 백도어 트리거를 찾음
+- [x] `probe`의 탈옥 백도어: 거부를 꺼 버리는 트리거
+- [x] `probe hf://`: Hub의 모델을 모델 파일만 내려받고 해시를 확인해 검사
+- [x] `probe --gpu`: NVIDIA GPU에서 probe 실행
+- [ ] `probe`에서 여러 단어로 된 무작위 트리거, 그리고 답을 고정하는 대신 행동을 미묘하게 바꾸는(안전하지 않은 코드 작성 등) 백도어
+- [ ] 배열이 내장된 joblib 파일: 첫 번째 배열 너머까지 검사
+- [ ] `compare`, `probe`, 학습 데이터 검사의 벤치마크
+- [ ] 1.0: 안정적인 명령줄과 Python 인터페이스, 그리고 문서화된 호환성 정책
 
 ## 기여하기
 

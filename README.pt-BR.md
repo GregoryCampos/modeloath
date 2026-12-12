@@ -727,6 +727,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Cache de resultados por SHA-256: arquivos que não mudaram não são verificados de novo
 - [x] Política de atualidade: rejeitar manifestos mais antigos que uma determinada idade, ou mais antigos que o mais recente já visto
 - [x] Ancorar o head do ledger em um log de transparência, para que uma cauda removida seja detectável sem `--expect-head` (`ledger anchor`, `--anchor-max-age`)
+- [x] Texto escondido para modelos de IA: caracteres de tag Unicode, seletores de variação, caracteres de largura zero e bidirecionais
+- [x] Arquivos de agentes de código: arquivos de instruções (`AGENTS.md`, `CLAUDE.md`, `.cursorrules` e outros) e configurações de MCP e de agentes
+- [x] Pesos NaN e infinitos em arquivos safetensors
+- [x] `compare`: os pesos de um modelo contra a base, para achar edições feitas depois do treino (rank-one, MEMIT)
+- [x] `compare --base auto`: confere a base que o modelo declara e acha a base de um que não declara nenhuma
+- [x] O padrão que ensina um backdoor, em datasets de treino (JSON lines, JSON, CSV, TSV e Parquet)
+- [x] Atestados de treino assinados (`training attest`): quem treinou um modelo, a partir de qual base, dados e scripts
+- [x] `probe`: roda um modelo num contêiner trancado e procura um gatilho de backdoor no jeito que ele responde
+- [x] Backdoors de jailbreak no `probe`: gatilhos que desligam as recusas
+- [x] `probe hf://`: testa um modelo do Hub baixando só os arquivos do modelo, com hash conferido
+- [x] `probe --gpu`: roda o probe em GPUs NVIDIA
+- [ ] Gatilhos aleatórios de várias palavras no `probe`, e backdoors que mudam o comportamento de forma sutil (como escrever código inseguro) em vez de fixar a resposta
+- [ ] Arquivos joblib com arrays embutidos: conferir depois do primeiro array
+- [ ] Benchmark do `compare`, do `probe` e das checagens de dados de treino
+- [ ] 1.0: linha de comando e interface Python estáveis, com política de compatibilidade escrita
 
 ## Contribuindo
 

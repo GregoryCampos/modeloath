@@ -727,6 +727,21 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] 按 SHA-256 缓存结果：没有变化的文件不会重新检查
 - [x] 新鲜度策略：拒绝早于给定时限的清单，或早于已见过的最新清单的清单
 - [x] 把账本头部锚定到透明日志中，这样无需 `--expect-head` 也能发现尾部被删除 (`ledger anchor`, `--anchor-max-age`)
+- [x] 针对 AI 模型的隐藏文本：Unicode 标签字符、变体选择符、零宽字符和双向控制字符
+- [x] 编码智能体文件：指令文件（`AGENTS.md`、`CLAUDE.md`、`.cursorrules` 等）以及 MCP 和智能体设置
+- [x] safetensors 文件中的 NaN 和无穷大权重
+- [x] `compare`：把模型权重与其基础模型对比，找出训练后做的编辑（rank-one、MEMIT）
+- [x] `compare --base auto`：核对模型声明的基础模型，并为未声明的模型找出其基础模型
+- [x] 在训练数据集（JSON lines、JSON、CSV、TSV 和 Parquet）中查找教会后门的模式
+- [x] 签名的训练证明（`training attest`）：谁训练了模型，基于哪个基础模型、哪些数据和脚本
+- [x] `probe`：在锁定的容器中运行模型，从它的回答中寻找后门触发词
+- [x] `probe` 中的越狱后门：关闭拒绝回答的触发词
+- [x] `probe hf://`：探测 Hub 上的模型，只下载其模型文件并核对哈希
+- [x] `probe --gpu`：在 NVIDIA GPU 上运行探测
+- [ ] `probe` 中由多个词组成的随机触发词，以及微妙改变行为（如编写不安全代码）而非固定答案的后门
+- [ ] 内嵌数组的 joblib 文件：检查第一个数组之后的内容
+- [ ] `compare`、`probe` 和训练数据检查的基准测试
+- [ ] 1.0：稳定的命令行和 Python 接口，并有成文的兼容性策略
 
 ## 参与贡献
 
