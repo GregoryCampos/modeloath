@@ -341,6 +341,14 @@ class _Unknown:
 
 _UNKNOWN = _Unknown()
 _MARK = object()
+# What else the walk knows about a value: certainly not an exact str (a number,
+# a container, an instance made with NEWOBJ), or an imported object. The
+# loader takes a name for STACK_GLOBAL only from an exact str and stops at
+# anything else, so a value that is certainly not one names nothing.
+_NOTSTR = _Unknown()
+_IMPORTED = _Unknown()
+# Importing str itself gives the one class whose NEWOBJ makes an exact str.
+_STR_TYPES = frozenset({("builtins", "str"), ("__builtin__", "str"), ("__builtin__", "unicode")})
 
 
 class _ScanLimit(Exception):
@@ -506,6 +514,19 @@ _CLASSES = {
 }
 
 
+# What a generic opcode leaves on the stack. A call can return anything, an
+# exact str included; NEWOBJ makes an instance of its class (None here: the
+# class is looked at); BUILD leaves its object. Everything else makes a value
+# that is not a str: a number, bytes, a container.
+_KEEP = object()
+_MADE = {
+    **dict.fromkeys(("REDUCE", "OBJ", "EXT1", "EXT2", "EXT4", "PERSID", "BINPERSID", "NEXT_BUFFER", "READONLY_BUFFER"), _UNKNOWN),
+    "NEWOBJ": None,
+    "NEWOBJ_EX": None,
+    "BUILD": _KEEP,
+}
+
+
 def _table_entry(opcode: pickletools.OpcodeInfo) -> tuple:
     spec = opcode.arg
     if spec is None:
@@ -518,7 +539,8 @@ def _table_entry(opcode: pickletools.OpcodeInfo) -> tuple:
         kind, size, decode = _ARG_OTHER, 0, None
     before = opcode.stack_before
     mark_at = before.index(pickletools.markobject) if pickletools.markobject in before else -1
-    return (_CLASSES.get(opcode.name, _GENERIC), kind, size, decode, mark_at, len(before), len(opcode.stack_after), opcode)
+    made = _MADE.get(opcode.name, _NOTSTR)
+    return (_CLASSES.get(opcode.name, _GENERIC), kind, size, decode, mark_at, len(before), len(opcode.stack_after), opcode, made)
 
 
 _TABLE = [None if op is None else _table_entry(op) for op in _CODE2OP]
@@ -530,7 +552,11 @@ _TABLE = [None if op is None else _table_entry(op) for op in _CODE2OP]
 _PUSHES = [
     entry
     for entry in _TABLE
-    if entry is not None and entry[0] == _GENERIC and entry[1] in (_ARG_NONE, _ARG_FIXED) and entry[5:7] == (0, 1)
+    if entry is not None
+    and entry[0] == _GENERIC
+    and entry[1] in (_ARG_NONE, _ARG_FIXED)
+    and entry[5:7] == (0, 1)
+    and entry[8] is _NOTSTR
 ]
 _PUSH_OP = re.compile(
     b"|".join(re.escape(entry[7].code.encode("latin-1")) + (rb"[\s\S]{%d}" % entry[2] if entry[2] else b"") for entry in _PUSHES)
@@ -540,7 +566,7 @@ _RUN_START = frozenset(ord(entry[7].code) for entry in _PUSHES)
 _MIN_RUN = 64  # bytes: shorter runs are cheaper one opcode at a time
 
 
-def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
+def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int], where: dict | None = None) -> None:
     """Walk one pickle up to STOP, adding every (module, name) it imports.
 
     The pickle VM stack is simulated so that STACK_GLOBAL is resolved from
@@ -551,6 +577,9 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
 
     Opcodes are read straight from the reader's buffer: this loop runs once
     per opcode, and a big pickle has tens of millions of them.
+
+    where, when given, gets the stream position at which each import was
+    first met.
     """
     stack: list[object] = []
     marks: list[int] = []  # where the marks on the stack are, lowest first
@@ -566,7 +595,7 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
 
     def pop() -> object:
         if not stack:
-            return _UNKNOWN
+            return _NOTSTR  # the loader stops: nothing to pop
         value = stack.pop()
         if marks and marks[-1] >= len(stack):
             marks.pop()
@@ -599,7 +628,7 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
                     if left < 0:
                         raise _ScanLimit(f"more than {MAX_PICKLE_OPS} opcodes")
                     reader.off = run.end()
-                    stack += [_UNKNOWN] * count
+                    stack += [_NOTSTR] * count
                     reader.check_time()
                     if len(stack) > MAX_PICKLE_STACK:
                         raise _ScanLimit(f"more than {MAX_PICKLE_STACK} values on the stack")
@@ -607,7 +636,7 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
             entry = table[buf[off]]
             if entry is None:
                 raise ValueError(f"unknown opcode {buf[off : off + 1]!r}")
-            cls, kind, size, decode, mark_at, npop, npush, opcode = entry
+            cls, kind, size, decode, mark_at, npop, npush, opcode, made = entry
             if kind == _ARG_NONE:
                 reader.off = off + 1
                 arg = None
@@ -644,6 +673,10 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
                     raise _ScanLimit(f"more than {MAX_PICKLE_STACK} values on the stack")
 
             if cls == _GENERIC:
+                if made is None:  # NEWOBJ: an instance of the class, an exact str only when the class is str
+                    made = _NOTSTR if len(stack) >= npop and stack[-npop] is _IMPORTED else _UNKNOWN
+                elif made is _KEEP:  # BUILD: the object stays, its state goes
+                    npop, npush = 1, 0
                 if mark_at >= 0:
                     pop_to_mark()
                     for _ in range(mark_at):
@@ -653,7 +686,7 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
                     while marks and marks[-1] >= len(stack):
                         marks.pop()
                 if npush:
-                    stack.append(_UNKNOWN)
+                    stack.append(made)
             elif cls == _STRING:
                 stack.append(arg if isinstance(arg, str) else _UNKNOWN)
             elif cls == _MARK_OP:
@@ -661,16 +694,26 @@ def _walk_pickle(reader: _Reader, imports: Imports, budget: list[int]) -> None:
             elif cls == _GLOBAL:
                 module, _, name = str(arg).partition(" ")
                 imports.add((module, name))
+                if where is not None:
+                    where.setdefault((module, name), reader.pos)
                 if opcode.name == "INST":
                     pop_to_mark()
-                stack.append(_UNKNOWN)
+                    stack.append(_UNKNOWN)  # INST calls the class: the result can be anything
+                else:
+                    stack.append(_UNKNOWN if (module, name) in _STR_TYPES else _IMPORTED)
             elif cls == _STACK_GLOBAL:
                 name, module = pop(), pop()
                 if isinstance(module, str) and isinstance(name, str):
-                    imports.add((module, name))
+                    found = (module, name)
+                elif module is _NOTSTR or name is _NOTSTR or module is _MARK or name is _MARK:
+                    found = None  # the loader stops here: a name must be an exact str
                 else:
-                    imports.add((None, None))
-                stack.append(_UNKNOWN)
+                    found = (None, None)
+                if found is not None:
+                    imports.add(found)
+                    if where is not None:
+                        where.setdefault(found, reader.pos)
+                stack.append(_UNKNOWN if found is None or found == (None, None) or found in _STR_TYPES else _IMPORTED)
             elif cls == _MEMOIZE:
                 remember(len(memo))
             elif cls == _PUT:
@@ -689,23 +732,522 @@ def _identifier_like(module: str | None, name: str | None) -> bool:
     return bool(module and name and _NAME_RE.fullmatch(module) and _NAME_RE.fullmatch(name))
 
 
-def _scan_pickle_stream(raw, label: str, limit: int | None = None) -> list[Finding]:
-    """Scan a pickle stream read from a file-like object, never loading it.
+# joblib.dump writes each NumPy array as a NumpyArrayWrapper object and, right
+# after the BUILD that fills it in, the array's raw bytes, outside the pickle.
+# joblib.load reads those bytes itself and then goes on with the pickle. To
+# read past them, the scan works out how many there are exactly as joblib
+# does, from the wrapper's shape and dtype. Only the way joblib writes them is
+# followed: any other use of the wrapper could make the loader skip bytes the
+# scan does not, so it stops the scan instead.
+_JOBLIB_WRAPPERS = frozenset(
+    {
+        ("joblib.numpy_pickle", "NumpyArrayWrapper"),
+        ("sklearn.externals.joblib.numpy_pickle", "NumpyArrayWrapper"),
+    }
+)
+_NUMPY_DTYPE = frozenset({("numpy", "dtype"), ("numpy.core.multiarray", "dtype"), ("numpy._core.multiarray", "dtype")})
+_RECONSTRUCTOR = frozenset({("copyreg", "_reconstructor"), ("copy_reg", "_reconstructor")})
+_OBJECT = frozenset({("builtins", "object"), ("__builtin__", "object")})
+# Opcodes that push a literal: a number, a string, bytes.
+_LITERALS = frozenset(
+    {"INT", "BININT", "BININT1", "BININT2", "LONG", "LONG1", "LONG4", "FLOAT", "BINFLOAT"}
+    | {"BINBYTES", "SHORT_BINBYTES", "BINBYTES8", "BYTEARRAY8"}
+    | _STRING_OPS
+)
+_FIXED_DTYPE = re.compile(r"([biufcmM])([0-9]+)|(O)8")
+_FLEXIBLE_DTYPE = re.compile(r"([SUV])([0-9]*)")
 
-    label names a member inside an archive; it is empty for the file itself.
+
+class _JoblibUnsure(ValueError):
+    """The stream uses joblib's array wrapper in a way the scan does not follow."""
+
+
+class _Global:
+    """A callable or class the pickle imports."""
+
+    __slots__ = ("name",)
+
+    def __init__(self, name: tuple[str, str]) -> None:
+        self.name = name
+
+
+class _Made:
+    """An object the loader makes by calling something: what, with which arguments, and its BUILD state.
+
+    wrapper: made as joblib makes an array wrapper. loose: made after the
+    wrapper class was used some other way, so it may be a wrapper too.
     """
-    at = f"{label}: " if label else ""
-    reader = _Reader(raw, limit)
+
+    __slots__ = ("args", "loose", "maker", "state", "wrapper")
+
+    def __init__(self, maker: object, args: object, wrapper: bool = False, loose: bool = False) -> None:
+        self.maker, self.args, self.state, self.wrapper, self.loose = maker, args, None, wrapper, loose
+
+
+def _dtype_size(dtype: object, depth: int = 0) -> tuple[int, bool]:
+    """(itemsize, holds Python objects) of a dtype made as numpy pickles one.
+
+    numpy takes both from the dtype's state when it has one. Only states that
+    agree with the type code and with their fields are followed, so the answer
+    is the same in every numpy version.
+    """
+    if not (
+        depth < 32
+        and isinstance(dtype, _Made)
+        and isinstance(dtype.maker, _Global)
+        and dtype.maker.name in _NUMPY_DTYPE
+        and isinstance(dtype.args, tuple)
+        and 1 <= len(dtype.args) <= 3
+        and isinstance(dtype.args[0], str)
+    ):
+        raise _JoblibUnsure("an array's dtype is not one numpy pickled")
+    code, state = dtype.args[0], dtype.state
+    fixed, flexible = _FIXED_DTYPE.fullmatch(code), _FLEXIBLE_DTYPE.fullmatch(code)
+    if fixed:
+        size, objects = (8, True) if fixed.group(3) else (int(fixed.group(2)), False)
+    elif flexible:
+        size = int(flexible.group(2)) * (4 if flexible.group(1) == "U" else 1) if flexible.group(2) else -1
+        objects = False
+    else:
+        raise _JoblibUnsure(f"an array's dtype {code!r} is not one the scan follows")
+    if state is None:
+        return max(size, 0), objects
+    # numpy's layout: (version, byte order, subarray, names, fields, elsize, alignment, flags[, metadata]).
+    if not (isinstance(state, tuple) and len(state) in (8, 9) and state[0] in (3, 4)):
+        raise _JoblibUnsure("an array's dtype has a layout the scan does not follow")
+    subarray, names, fields, elsize, flags = state[2], state[3], state[4], state[5], state[7]
+    if not (isinstance(elsize, int) and isinstance(flags, int)):
+        raise _JoblibUnsure("an array's dtype has a layout the scan does not follow")
+    parts: list[object] = []
+    if subarray is not None or names is not None or fields is not None:
+        if not (flexible and flexible.group(1) == "V"):
+            raise _JoblibUnsure("an array's dtype has fields on a type that cannot hold them")
+        if subarray is not None:
+            if not (isinstance(subarray, tuple) and len(subarray) == 2):
+                raise _JoblibUnsure("an array's dtype has a subarray the scan does not follow")
+            parts.append(subarray[0])
+        if names is not None or fields is not None:
+            if not (isinstance(names, tuple) and isinstance(fields, dict) and set(names) == set(fields)):
+                raise _JoblibUnsure("an array's dtype has fields the scan does not follow")
+            for field in fields.values():
+                if not (isinstance(field, tuple) and len(field) in (2, 3)):
+                    raise _JoblibUnsure("an array's dtype has fields the scan does not follow")
+                parts.append(field[0])
+    objects = objects or any(_dtype_size(part, depth + 1)[1] for part in parts)
+    if fixed:
+        if elsize not in (-1, size):
+            raise _JoblibUnsure("an array's dtype states a size its type code does not have")
+    elif elsize < 0 or size not in (-1, elsize):
+        raise _JoblibUnsure("an array's dtype states a size its type code does not have")
+    if bool(flags & 1) != objects:  # NPY_ITEM_HASOBJECT, which numpy takes from the state
+        raise _JoblibUnsure("an array's dtype says it holds objects when its fields do not, or the other way round")
+    return (size if fixed else elsize), objects
+
+
+def _skip_joblib_array(reader: _Reader, wrapper: _Made, imports: Imports, budget: list[int], sizes: dict | None = None) -> None:
+    """Move past one array's bytes as NumpyArrayWrapper.read does.
+
+    sizes keeps what _dtype_size said for each dtype object and state, as
+    joblib files reuse one dtype for many arrays.
+    """
+    attrs = wrapper.state
+    if not isinstance(attrs, dict) or "dtype" not in attrs or "shape" not in attrs:
+        raise _JoblibUnsure("an array wrapper lacks its dtype or shape")
+    dtype = attrs["dtype"]
+    key = (id(dtype), id(getattr(dtype, "state", None)))
+    if sizes is not None and key in sizes:
+        size, objects = sizes[key][0]
+    else:
+        size, objects = _dtype_size(dtype)
+        if sizes is not None:
+            sizes[key] = ((size, objects), dtype, getattr(dtype, "state", None))  # holding them keeps the ids theirs
+    if objects:
+        # An object array is a nested pickle, read by a plain unpickler.
+        _walk_pickle(reader, imports, budget)
+        return
+    shape = attrs["shape"]
+    if not (isinstance(shape, (tuple, list)) and all(isinstance(n, int) and n >= 0 for n in shape)):
+        raise _JoblibUnsure("an array's shape is not a list of sizes")
+    count = 1
+    for n in shape:
+        count *= n
+    if count >= 1 << 63:
+        raise _JoblibUnsure("an array's shape is too large")
+    align = attrs.get("numpy_array_alignment_bytes")
+    if align is not None and not isinstance(align, int):
+        raise _JoblibUnsure("an array's alignment is not a number")
+    if align is not None:
+        # One byte with the padding length, then the padding.
+        pad = reader.read(1)
+        if not pad:
+            raise reader.short("array padding runs past the end of the stream")
+        reader.skip(pad[0])
+    reader.skip(count * size)
+
+
+# How _walk_joblib handles each opcode, and how it turns a fixed-size or
+# one-byte-length argument into a value.
+(
+    _J_OTHER, _J_SKIP, _J_STOP, _J_MARK, _J_POP, _J_POP_MARK, _J_DUP, _J_MEMOIZE, _J_PUT, _J_GET,
+    _J_GLOBAL, _J_INST, _J_STACK_GLOBAL, _J_VALUE, _J_LITERAL, _J_EMPTY_TUPLE, _J_TUPLE_N, _J_TUPLE,
+    _J_EMPTY_LIST, _J_LIST, _J_APPEND, _J_APPENDS, _J_EMPTY_DICT, _J_DICT, _J_SETITEM, _J_SETITEMS,
+    _J_SET, _J_ADDITEMS, _J_REDUCE, _J_NEWOBJ, _J_NEWOBJ_EX, _J_OBJ, _J_BUILD,
+) = range(33)  # fmt: skip
+_J_NAMES = {
+    "PROTO": _J_SKIP, "FRAME": _J_SKIP, "STOP": _J_STOP, "MARK": _J_MARK, "POP": _J_POP, "POP_MARK": _J_POP_MARK,
+    "DUP": _J_DUP, "MEMOIZE": _J_MEMOIZE, "PUT": _J_PUT, "BINPUT": _J_PUT, "LONG_BINPUT": _J_PUT,
+    "GET": _J_GET, "BINGET": _J_GET, "LONG_BINGET": _J_GET, "GLOBAL": _J_GLOBAL, "INST": _J_INST,
+    "STACK_GLOBAL": _J_STACK_GLOBAL, "NONE": _J_VALUE, "NEWTRUE": _J_VALUE, "NEWFALSE": _J_VALUE,
+    **dict.fromkeys(_LITERALS, _J_LITERAL), "EMPTY_TUPLE": _J_EMPTY_TUPLE,
+    "TUPLE1": _J_TUPLE_N, "TUPLE2": _J_TUPLE_N, "TUPLE3": _J_TUPLE_N, "TUPLE": _J_TUPLE,
+    "EMPTY_LIST": _J_EMPTY_LIST, "LIST": _J_LIST, "APPEND": _J_APPEND, "APPENDS": _J_APPENDS,
+    "EMPTY_DICT": _J_EMPTY_DICT, "DICT": _J_DICT, "SETITEM": _J_SETITEM, "SETITEMS": _J_SETITEMS,
+    "EMPTY_SET": _J_SET, "FROZENSET": _J_SET, "ADDITEMS": _J_ADDITEMS, "REDUCE": _J_REDUCE,
+    "NEWOBJ": _J_NEWOBJ, "NEWOBJ_EX": _J_NEWOBJ_EX, "OBJ": _J_OBJ, "BUILD": _J_BUILD,
+}  # fmt: skip
+_J_VALUES = {"NONE": None, "NEWTRUE": True, "NEWFALSE": False}
+_SIGNED = frozenset({"int4"})
+
+
+def _joblib_entry(opcode: pickletools.OpcodeInfo) -> tuple:
+    entry = _table_entry(opcode)
+    kind, size, spec = entry[1], entry[2], opcode.arg
+    if kind == _ARG_FIXED:
+        convert = "float" if spec.name == "float8" else "signed" if spec.name in _SIGNED else "unsigned"
+    elif kind == _ARG_LEN1:
+        convert = {"string1": "latin-1", "unicodestring1": "utf-8", "long1": "long"}.get(spec.name, "bytes")
+    else:
+        convert = None
+    value = _J_VALUES.get(opcode.name)
+    tuple_n = int(opcode.name[-1]) if _J_NAMES.get(opcode.name) == _J_TUPLE_N else 0
+    return (_J_NAMES.get(opcode.name, _J_OTHER), kind, size, convert, value, tuple_n, len(opcode.stack_before), opcode)
+
+
+_JOBLIB_TABLE = [None if op is None else _joblib_entry(op) for op in _CODE2OP]
+
+
+def _walk_joblib(reader: _Reader, imports: Imports, budget: list[int]) -> tuple[int, int]:
+    """Walk one pickle up to STOP as joblib.load reads it.
+
+    Values are followed closely enough to know each array wrapper's shape and
+    dtype. Returns how many arrays were read past and the stream position
+    where the first one's bytes begin (-1 when there were none). Like
+    _walk_pickle, opcodes are read straight from the reader's buffer, and long
+    runs of numbers are taken in one step (as values that are not followed).
+    """
+    stack: list[object] = []
+    marks: list[int] = []
+    memo: dict[object, object] = {}
+    holds: set[int] = set()  # ids of tuples that hold the wrapper class (copyreg's form)
+    keep: list[object] = []  # keeps those tuples alive, so their ids stay theirs
+    sizes: dict = {}
+    arrays, first = 0, -1
+    # Set once the wrapper class or a wrapper is used other than as joblib
+    # does: from then on any object could be a wrapper, and a BUILD on one
+    # would make joblib.load read array bytes the scan cannot size.
+    loose = False
+    table = _JOBLIB_TABLE
+    run_start, push_run, push_op = _RUN_START, _PUSH_RUN, _PUSH_OP
+    from_bytes = int.from_bytes
+
+    def wrapperish(value: object) -> bool:
+        return (
+            (isinstance(value, _Global) and value.name in _JOBLIB_WRAPPERS)
+            or (isinstance(value, _Made) and value.wrapper)
+            or (isinstance(value, tuple) and id(value) in holds)
+        )
+
+    def plain(values) -> None:
+        nonlocal loose
+        if loose:
+            return
+        for v in values:
+            kind = type(v)
+            if (kind is _Made or kind is _Global or (kind is tuple and holds)) and wrapperish(v):
+                loose = True
+                return
+
+    def pop() -> object:
+        if not stack or stack[-1] is _MARK:
+            raise ValueError("stack underflow")
+        return stack.pop()
+
+    def pop_mark() -> list[object]:
+        if not marks:
+            raise ValueError("no mark on the stack")
+        at = marks.pop()
+        items = stack[at + 1 :]
+        del stack[at:]
+        return items
+
+    def top() -> object:
+        if not stack or stack[-1] is _MARK:
+            raise ValueError("stack underflow")
+        return stack[-1]
+
+    left = budget[0]
+    try:
+        while True:
+            buf, off = reader.buf, reader.off
+            if len(buf) - off < 16:
+                reader.fill(16)
+                buf, off = reader.buf, reader.off
+                if off >= len(buf):
+                    raise reader.short("pickle ended before STOP")
+            if buf[off] in run_start:
+                run = push_run.match(buf, off)
+                if run and run.end() - off >= _MIN_RUN:
+                    count = len(push_op.findall(buf, off, run.end()))
+                    left -= count
+                    if left < 0:
+                        raise _ScanLimit(f"more than {MAX_PICKLE_OPS} opcodes")
+                    reader.off = run.end()
+                    stack += [_NOTSTR] * count
+                    reader.check_time()
+                    if len(stack) > MAX_PICKLE_STACK:
+                        raise _ScanLimit(f"more than {MAX_PICKLE_STACK} values on the stack")
+                    continue
+            entry = table[buf[off]]
+            if entry is None:
+                raise ValueError(f"unknown opcode {buf[off : off + 1]!r}")
+            op, kind, size, convert, value, tuple_n, npop, opcode = entry
+            if kind == _ARG_NONE:
+                reader.off = off + 1
+                arg = None
+            elif kind == _ARG_FIXED:
+                end = off + 1 + size
+                if end > len(buf):
+                    reader.off = len(buf)
+                    raise reader.short("truncated argument")
+                reader.off = end
+                if convert == "unsigned":
+                    arg = from_bytes(buf[off + 1 : end], "little")
+                elif convert == "signed":
+                    arg = from_bytes(buf[off + 1 : end], "little", signed=True)
+                else:
+                    arg = struct.unpack(">d", buf[off + 1 : end])[0]
+            elif kind == _ARG_LEN1:
+                if off + 1 >= len(buf):
+                    reader.off = len(buf)
+                    raise reader.short("truncated argument length")
+                end = off + 2 + buf[off + 1]
+                if end > len(buf):
+                    reader.fill(end - off)
+                    buf, off = reader.buf, reader.off
+                    end = off + 2 + buf[off + 1]
+                    if end > len(buf):
+                        reader.off = len(buf)
+                        raise reader.short("argument runs past the end of the stream")
+                reader.off = end
+                raw = buf[off + 2 : end]
+                if convert == "long":
+                    arg = from_bytes(raw, "little", signed=True)
+                elif convert == "bytes":
+                    arg = _NOTSTR
+                else:
+                    arg = raw.decode(convert, "surrogatepass")
+            else:
+                reader.off = off + 1
+                arg = _read_arg(opcode, reader)
+            left -= 1
+            if left < 0:
+                raise _ScanLimit(f"more than {MAX_PICKLE_OPS} opcodes")
+            if not left & 0xFFF:
+                reader.check_time()
+                if len(stack) > MAX_PICKLE_STACK:
+                    raise _ScanLimit(f"more than {MAX_PICKLE_STACK} values on the stack")
+
+            if op == _J_GET:
+                if arg not in memo:
+                    raise ValueError("memo key not found")
+                stack.append(memo[arg])
+            elif op in (_J_MEMOIZE, _J_PUT):
+                if len(memo) >= MAX_PICKLE_MEMO:
+                    raise _ScanLimit(f"more than {MAX_PICKLE_MEMO} remembered values")
+                memo[len(memo) if op == _J_MEMOIZE else arg] = top()
+            elif op == _J_LITERAL:
+                # Bytes, and strings too big to hold, stay unknown: not a str.
+                stack.append(arg if isinstance(arg, (int, float, str)) else _NOTSTR)
+            elif op == _J_MARK:
+                marks.append(len(stack))
+                stack.append(_MARK)
+            elif op in (_J_SETITEMS, _J_SETITEM, _J_DICT):
+                if op == _J_SETITEM:
+                    item, key = pop(), pop()
+                    items = [key, item]
+                else:
+                    items = pop_mark()
+                plain(items)
+                if len(items) % 2:
+                    raise ValueError("odd number of items for a dict")
+                if op == _J_DICT:
+                    stack.append({})
+                target = top()
+                if isinstance(target, dict):
+                    try:
+                        target.update(zip(items[::2], items[1::2], strict=True))
+                    except TypeError:
+                        raise ValueError("unhashable dict key") from None
+            elif op in (_J_APPENDS, _J_APPEND):
+                items = [pop()] if op == _J_APPEND else pop_mark()
+                plain(items)
+                target = top()
+                if isinstance(target, list):
+                    target.extend(items)
+            elif op == _J_VALUE:
+                stack.append(value)
+            elif op in (_J_TUPLE_N, _J_TUPLE, _J_EMPTY_TUPLE):
+                items = pop_mark() if op == _J_TUPLE else [pop() for _ in range(tuple_n)][::-1]
+                made = tuple(items)
+                if items and not loose and any(wrapperish(v) for v in items):
+                    holds.add(id(made))
+                    keep.append(made)
+                stack.append(made)
+            elif op == _J_EMPTY_DICT:
+                stack.append({})
+            elif op == _J_EMPTY_LIST:
+                stack.append([])
+            elif op == _J_LIST:
+                items = pop_mark()
+                plain(items)
+                stack.append(items)
+            elif op == _J_BUILD:
+                state = pop()
+                plain((state,))
+                target = top()
+                if isinstance(target, _Made) and target.wrapper:
+                    # Like pickle's load_build for an object without __setstate__.
+                    attrs = dict(target.state or {})
+                    slots = None
+                    if isinstance(state, tuple) and len(state) == 2:
+                        state, slots = state
+                    for part in (state, slots):
+                        if not part:
+                            continue
+                        if not isinstance(part, dict) or not all(isinstance(k, str) for k in part):
+                            raise _JoblibUnsure("an array wrapper's state is not a dict of attributes")
+                        attrs.update(part)
+                    target.state = attrs
+                    if first < 0:
+                        first = reader.pos
+                    budget[0] = left
+                    _skip_joblib_array(reader, target, imports, budget, sizes)
+                    left = budget[0]
+                    arrays += 1
+                    stack[-1] = _UNKNOWN  # joblib puts the array in the wrapper's place
+                elif (isinstance(target, _Made) and target.loose) or (loose and target is _UNKNOWN):
+                    raise _JoblibUnsure("an object that may be an array wrapper is filled in a way joblib does not write")
+                elif isinstance(target, _Made):
+                    target.state = state
+            elif op in (_J_NEWOBJ, _J_NEWOBJ_EX):
+                kwargs = pop() if op == _J_NEWOBJ_EX else {}
+                args, cls = pop(), pop()
+                if isinstance(cls, _Global) and cls.name in _JOBLIB_WRAPPERS and args == () and kwargs == {}:
+                    stack.append(_Made(cls, args, wrapper=True))  # what joblib writes with protocol 2 and later
+                else:
+                    plain((cls, args, kwargs))
+                    stack.append(_Made(cls, args, loose=loose))
+            elif op == _J_REDUCE:
+                args, maker = pop(), pop()
+                if (
+                    isinstance(maker, _Global)
+                    and maker.name in _RECONSTRUCTOR
+                    and isinstance(args, tuple)
+                    and len(args) == 3
+                    and isinstance(args[0], _Global)
+                    and args[0].name in _JOBLIB_WRAPPERS
+                    and isinstance(args[1], _Global)
+                    and args[1].name in _OBJECT
+                    and args[2] is None
+                ):
+                    stack.append(_Made(maker, args, wrapper=True))  # what joblib writes with protocols 0 and 1
+                else:
+                    plain((maker, args))
+                    stack.append(_Made(maker, args, loose=loose))
+            elif op == _J_STACK_GLOBAL:
+                attr, module = pop(), pop()
+                if isinstance(module, str) and isinstance(attr, str):
+                    imports.add((module, attr))
+                    stack.append(_Global((module, attr)))
+                elif module is _NOTSTR or attr is _NOTSTR:
+                    stack.append(_UNKNOWN)  # joblib.load stops here: a name must be an exact str
+                else:
+                    imports.add((None, None))
+                    stack.append(_UNKNOWN)
+            elif op in (_J_GLOBAL, _J_INST):
+                module, _, attr = str(arg).partition(" ")
+                imports.add((module, attr))
+                if op == _J_GLOBAL:
+                    stack.append(_Global((module, attr)))
+                else:
+                    items = pop_mark()
+                    plain([_Global((module, attr)), *items])
+                    stack.append(_Made(_Global((module, attr)), tuple(items), loose=loose))
+            elif op == _J_SKIP:
+                pass
+            elif op == _J_STOP:
+                return arrays, first
+            elif op == _J_POP:
+                pop()
+            elif op == _J_POP_MARK:
+                pop_mark()
+            elif op == _J_DUP:
+                stack.append(top())
+            elif op in (_J_SET, _J_ADDITEMS):
+                items = pop_mark() if opcode.name != "EMPTY_SET" else []
+                plain(items)
+                if op == _J_SET:
+                    stack.append(_NOTSTR)  # a set
+            elif op == _J_OBJ:
+                items = pop_mark()
+                plain(items)
+                if not items:
+                    raise ValueError("OBJ without a class")
+                stack.append(_Made(items[0], tuple(items[1:]), loose=loose))
+            else:
+                # Opcodes that only make values the scan does not follow
+                # (persistent ids, extension codes, out-of-band buffers).
+                plain([pop() for _ in range(npop)])
+                stack.append(_UNKNOWN)
+    finally:
+        budget[0] = left
+
+
+def _walk_stream(reader: _Reader, imports: Imports, budget: list[int], where: dict | None = None) -> None:
+    """Walk a pickle and any pickles that follow it."""
+    _walk_pickle(reader, imports, budget, where)
+    # Legacy torch files hold several pickles back to back, followed by
+    # raw tensor storage. Keep going while the next bytes parse as a
+    # pickle; from a stream that breaks, keep only plain dotted names so
+    # random tensor bytes do not raise false alarms.
+    while reader.peek1():
+        more: Imports = set()
+        try:
+            _walk_pickle(reader, more, budget, where)
+        except _ScanLimit:
+            imports |= more
+            raise
+        except Exception:  # noqa: BLE001 - trailing data that is not a pickle
+            imports |= {mn for mn in more if _identifier_like(*mn)}
+            break
+        imports |= more
+
+
+def _read_as_joblib(raw, start: int, limit: int | None) -> tuple[Imports, int, int, Exception | None]:
+    """Read the stream again from start as joblib.load does: (imports, arrays, first array's position, error)."""
     imports: Imports = set()
-    findings: list[Finding] = []
+    try:
+        raw.seek(start)
+    except (AttributeError, OSError, ValueError) as exc:
+        return imports, 0, -1, exc
+    reader = _Reader(raw, limit)
+    # This reading follows values, so it is slower per opcode than the first:
+    # it gets three times as long, still a fixed bound.
+    reader.deadline += 2 * MAX_SCAN_SECONDS
     budget = [MAX_PICKLE_OPS]
     try:
-        _walk_pickle(reader, imports, budget)
-        # Legacy torch files hold several pickles back to back, followed by
-        # raw tensor storage. Keep going while the next bytes parse as a
-        # pickle; from a stream that breaks, keep only plain dotted names so
-        # random tensor bytes do not raise false alarms.
-        while reader.peek1():
+        arrays, first = _walk_joblib(reader, imports, budget)
+        while reader.peek1():  # what follows, as for any pickle
             more: Imports = set()
             try:
                 _walk_pickle(reader, more, budget)
@@ -716,27 +1258,86 @@ def _scan_pickle_stream(raw, label: str, limit: int | None = None) -> list[Findi
                 imports |= {mn for mn in more if _identifier_like(*mn)}
                 break
             imports |= more
+    except Exception as exc:  # noqa: BLE001 - reported by the caller
+        return imports, 0, -1, exc
+    return imports, arrays, first, None
+
+
+def _scan_pickle_stream(raw, label: str, limit: int | None = None) -> list[Finding]:
+    """Scan a pickle stream read from a file-like object, never loading it.
+
+    label names a member inside an archive; it is empty for the file itself.
+    """
+    at = f"{label}: " if label else ""
+    try:
+        start = raw.tell()
+    except (AttributeError, OSError, ValueError):
+        start = None
+    reader = _Reader(raw, limit)
+    imports: Imports = set()
+    where: dict = {}
+    findings: list[Finding] = []
+    stopped = "{}stopped scanning ({}); the rest of the pickle is unverified and would still run when loaded"
+    message = ""
+    try:
+        _walk_stream(reader, imports, [MAX_PICKLE_OPS], where)
     except _ScanLimit as exc:
-        findings.append(
-            Finding(
-                DANGEROUS,
-                f"{at}stopped scanning ({exc}); the rest of the pickle is unverified and would still run when loaded",
-            )
-        )
+        findings.append(Finding(DANGEROUS, stopped.format(at, exc)))
+        return findings + _import_findings(imports, at)
     except Exception as exc:  # noqa: BLE001 - malformed stream: report, never crash
         # A loader stops at the same broken byte, so nothing after it runs;
         # everything before it is still reported below.
+        message = f"{at}could not parse pickle stream ({type(exc).__name__}); contents after that point unverified"
         if any(module == "joblib.numpy_pickle" for module, _ in imports):
-            # joblib writes raw array bytes inside the pickle stream, and its
-            # loader skips them and carries on: what follows is not checked.
             message = (
                 f"{at}joblib file with embedded NumPy arrays: modeloath cannot read past the first array, "
                 "so anything after it is unverified"
             )
+    if imports & _JOBLIB_WRAPPERS and start is not None:
+        # joblib writes raw array bytes inside the pickle stream, and
+        # joblib.load skips them and carries on. pickle.load reads them as
+        # opcodes: that is the reading just done, which may have stopped there
+        # or gone on as if more pickles followed. Read the stream again as
+        # joblib.load does, and report what either loader would import.
+        more, arrays, first, error = _read_as_joblib(raw, start, limit)
+        imports |= more
+        if error is None:
+            if first >= 0:
+                # Past the first array, pickle.load reads array bytes as
+                # opcodes: random bytes there make odd names that no loader
+                # could import, so keep only plain dotted ones.
+                late = {mn for mn, pos in where.items() if pos > first}
+                imports -= {mn for mn in late if mn != (None, None) and not _identifier_like(*mn)}
+                imports |= more
+            message = ""
+            if arrays:
+                findings.append(
+                    Finding(
+                        INFO,
+                        f"{at}joblib file: read past {arrays} embedded NumPy array(s) as joblib.load does, "
+                        "and checked the pickle around them",
+                    )
+                )
+        elif isinstance(error, _ScanLimit):
+            message = ""
+            findings.append(Finding(DANGEROUS, stopped.format(at, error)))
+        elif isinstance(error, _JoblibUnsure):
+            message = (
+                f"{at}joblib file with embedded NumPy arrays: {error}, so modeloath cannot tell where its "
+                "bytes end and anything after it is unverified"
+            )
         else:
-            message = f"{at}could not parse pickle stream ({type(exc).__name__}); contents after that point unverified"
+            message = (
+                f"{at}joblib file that joblib.load could not read through ({type(error).__name__}); "
+                "contents after that point unverified"
+            )
+    if message:
         findings.append(Finding(WARNING, message))
+    return findings + _import_findings(imports, at)
 
+
+def _import_findings(imports: Imports, at: str) -> list[Finding]:
+    findings: list[Finding] = []
     for module, name in sorted(imports, key=lambda mn: (str(mn[0]), str(mn[1]))):
         severity = _global_severity(module, name)
         if module is None:
@@ -768,6 +1369,19 @@ class _ZlibStream:
         self._fh = fh
         self._d = zlib.decompressobj()
         self._buf = b""
+        self._pos = 0
+
+    def tell(self) -> int:
+        return self._pos
+
+    def seek(self, pos: int) -> None:
+        """Go back to the start: the only place the scan returns to."""
+        if pos != 0:
+            raise OSError("a zlib stream can only go back to its start")
+        self._fh.seek(0)
+        self._d = zlib.decompressobj()
+        self._buf = b""
+        self._pos = 0
 
     def read(self, n: int) -> bytes:
         while len(self._buf) < n and not self._d.eof:
@@ -776,6 +1390,7 @@ class _ZlibStream:
                 break
             self._buf += self._d.decompress(chunk, max(n - len(self._buf), 1 << 16))
         out, self._buf = self._buf[:n], self._buf[n:]
+        self._pos += len(out)
         return out
 
     def __enter__(self):

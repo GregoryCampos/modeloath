@@ -1,6 +1,7 @@
 """The fast pickle walk must reach exactly the verdicts of the plain one it replaced.
 
-The plain walk (modeloath 0.10.0) is kept below, unchanged, as the reference.
+The plain walk (modeloath 0.10.0) is kept below as the reference, changed only
+to know which values cannot be a name for STACK_GLOBAL (0.16.0).
 Both read the same streams: real pickles, damaged ones, and opcode soups built
 around the tricks that matter (computed imports, the memo, marks, long runs of
 numbers, byte budgets). They must import the same names, stop at the same
@@ -21,11 +22,14 @@ from hypothesis import strategies as st
 
 from modeloath import ai
 from modeloath.ai import (
+    _IMPORTED,
     _LEN_ARGS,
     _MARK,
     _MAX_ARG,
     _MAX_LINE,
+    _NOTSTR,
     _SKIP_CHUNK,
+    _STR_TYPES,
     _STRING_OPS,
     _UNKNOWN,
     MAX_PICKLE_OPS,
@@ -144,7 +148,7 @@ def _old_walk_pickle(reader: _OldReader, imports: Imports, budget: list[int]) ->
     memo: dict[object, object] = {}
 
     def pop() -> object:
-        return stack.pop() if stack else _UNKNOWN
+        return stack.pop() if stack else _NOTSTR
 
     def pop_to_mark() -> None:
         while stack:
@@ -167,14 +171,19 @@ def _old_walk_pickle(reader: _OldReader, imports: Imports, budget: list[int]) ->
             imports.add((module, name))
             if op == "INST":
                 pop_to_mark()
-            stack.append(_UNKNOWN)
+                stack.append(_UNKNOWN)
+            else:
+                stack.append(_UNKNOWN if (module, name) in _STR_TYPES else _IMPORTED)
         elif op == "STACK_GLOBAL":
             name, module = pop(), pop()
             if isinstance(module, str) and isinstance(name, str):
                 imports.add((module, name))
+                stack.append(_UNKNOWN if (module, name) in _STR_TYPES else _IMPORTED)
+            elif any(value is _NOTSTR or value is _MARK for value in (module, name)):
+                stack.append(_UNKNOWN)  # a loader stops here: no name to import
             else:
                 imports.add((None, None))
-            stack.append(_UNKNOWN)
+                stack.append(_UNKNOWN)
         elif op == "MEMOIZE":
             memo[len(memo)] = stack[-1] if stack else _UNKNOWN
         elif op in ("PUT", "BINPUT", "LONG_BINPUT"):
@@ -188,6 +197,14 @@ def _old_walk_pickle(reader: _OldReader, imports: Imports, budget: list[int]) ->
         else:
             # Generic effect from the opcode's documented stack signature.
             before = opcode.stack_before
+            if op == "BUILD":
+                pop()  # the state; the object stays
+                continue
+            made = _NOTSTR
+            if op in ("REDUCE", "OBJ", "EXT1", "EXT2", "EXT4", "PERSID", "BINPERSID", "NEXT_BUFFER", "READONLY_BUFFER"):
+                made = _UNKNOWN
+            elif op in ("NEWOBJ", "NEWOBJ_EX"):
+                made = _NOTSTR if len(stack) >= len(before) and stack[-len(before)] is _IMPORTED else _UNKNOWN
             if pickletools.markobject in before:
                 pop_to_mark()
                 for _ in range(before.index(pickletools.markobject)):
@@ -195,7 +212,7 @@ def _old_walk_pickle(reader: _OldReader, imports: Imports, budget: list[int]) ->
             else:
                 for _ in before:
                     pop()
-            stack.extend(_UNKNOWN for _ in opcode.stack_after)
+            stack.extend(made for _ in opcode.stack_after)
 
 
 # ----------------------------------------------------------------- comparison

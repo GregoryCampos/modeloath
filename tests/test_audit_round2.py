@@ -71,12 +71,13 @@ def test_decompression_cap_is_small(tmp_path, monkeypatch):
 
 
 def test_joblib_array_gap_is_named(tmp_path):
-    # joblib imports its wrapper, then writes raw array bytes the pickle
-    # machine cannot parse; the warning must say what was not checked.
+    # A wrapper that is never filled in, then bytes that are not a pickle:
+    # joblib.load breaks there too, and the warning says what was not checked.
     payload = b"\x80\x04" + su("joblib.numpy_pickle") + su("NumpyArrayWrapper") + b"\x93)\x81" + b"\xff\xfe raw array bytes"
     findings = scan_pickle_bytes(payload)
     assert [f.severity for f in findings] == [WARNING]
-    assert "cannot read past the first array" in findings[0].message
+    assert "joblib file that joblib.load could not read through" in findings[0].message
+    assert "unverified" in findings[0].message
 
 
 def test_files_hidden_by_exclude_patterns_are_mentioned(model_dir, tmp_path, capsys, monkeypatch):

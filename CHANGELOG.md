@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- joblib files with embedded NumPy arrays are read to the end. joblib writes each array's raw bytes in the middle of its pickle, and the scan used to stop at the first one and call the rest unverified (a warning on every such file). The file is now read twice: as joblib.load reads it, skipping each array's bytes (sized from its shape and dtype exactly as joblib and numpy size them, padding included, and reading object arrays as the pickles they are), and as pickle.load reads it, where those bytes are opcodes. The imports of both readings are reported. A payload after the arrays, which only joblib.load reaches, was a warning and is now dangerous. Ordinary files written by joblib 1.6 (every protocol and compression, padded and unpadded arrays, object, structured and subarray dtypes, scikit-learn trees and encoders) read without that warning; on the 85-file benchmark corpus no verdict changed. Only the way joblib writes arrays is followed: a dtype whose stated size or object flag disagrees with its type code or fields (numpy versions disagree on what that does), a wrapper made by calling its class, or an alignment that is not a number leaves the old warning.
+
+### Fixed
+
+- A name for `STACK_GLOBAL` that cannot be a string (a number, a container, an instance made with `NEWOBJ` from a class other than `str`) no longer counts as a name computed while loading. The loader takes only an exact `str` there and stops at anything else, so nothing is imported. A scikit-learn `OneHotEncoder` with text categories, saved with joblib, was reported dangerous because of this. Values a call returns, module attributes and instances of `str` can still be strings and stay dangerous.
+- joblib files with an object array before anything else were read as several pickles by the pickle.load reading, and the joblib.load reading never ran. A payload that only joblib.load reaches after such an array was missed. The joblib.load reading now runs on every file that imports joblib's array wrapper.
+
 ## [0.15.0] - 2026-12-13
 
 ### Added
