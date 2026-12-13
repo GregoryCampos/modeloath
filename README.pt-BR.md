@@ -435,7 +435,7 @@ O base pode ser uma pasta, um arquivo ou um repositório no Hub, lido em partes 
 
 `--base auto` usa o base que o próprio modelo declara, no card (`base_model`) ou na config, lê esse base do Hub e confere a declaração. Um fine-tune deixa cada matriz de pesos perto do base (Qwen2.5-0.5B-Instruct contra Qwen2.5-0.5B: semelhança 0,9988, nunca abaixo de 0,993), enquanto um modelo treinado à parte só tem em comum os formatos. Pesos que não vêm do base declarado dão PERIGO: o mesmo modelo com um card dizendo vir do Qwen2-0.5B (mesmos formatos, treinado separadamente) dá 0,00. Um modelo que não declara base é reconhecido pelos pesos: o `--base auto` lê alguns kilobytes de cada modelo conhecido da mesma arquitetura e dos mesmos formatos no Hub (os que não derivam de outro) e compara com aquele de onde vêm os pesos. O Qwen2.5-0.5B-Instruct sem card e sem nomes na config encontrou o Qwen2.5-0.5B (semelhança 0,9989) em 25 s.
 
-Testado num modelo real: o Qwen2.5-0.5B-Instruct comparado com o seu base (1 GB lido do Hub em 70 s) tem 290 de 290 tensores mudados do jeito que um fine-tune muda, e nenhum alerta nos pesos. O mesmo modelo com uma edição de posto 1 plantada numa camada dá PERIGO mesmo quando a edição tem 0,1% do tamanho dessa camada, e o mesmo vale para uma palavra reescrita no embedding. Comparar dois modelos locais de 1 GB leva 2 s.
+Testado num modelo real: o Qwen2.5-0.5B-Instruct comparado com o seu base (1 GB lido do Hub em 70 s) tem 290 de 290 tensores mudados do jeito que um fine-tune muda, e nenhum alerta nos pesos. O mesmo modelo com uma edição de posto 1 plantada numa camada, comparado com o modelo de onde foi editado, dá PERIGO mesmo quando a edição tem 0,1% do tamanho dessa camada, e o mesmo vale para uma palavra reescrita no embedding. Comparar dois modelos locais de 1 GB leva 2 s.
 
 Uma edição de posto um plantada na MLP das camadas 3 a 8 do Qwen2.5-0.5B-Instruct, cada uma pequena e espalhada demais para as regras por tensor, dá PERIGO como faixa: 6 de 290 tensores mudaram, todos `mlp.down_proj`. Uma edição dessas feita em cima de um fine-tune completo se mistura com ele e não é pega.
 
@@ -654,6 +654,16 @@ Nos 14 arquivos legítimos, o modeloath não bloqueou nenhum (5 avisos); o fickl
 
 Leia os limites antes de citar esses números: o conjunto foi escrito por nós, então pende para truques que conhecemos; o modeloath pegou 68 de 71 na primeira rodada e foi corrigido com este conjunto, enquanto as outras ferramentas não tiveram segunda chance; picklescan e fickling só leem pickles, por projeto; e bloquear truques conhecidos nunca prova que um arquivo é inofensivo. Cada arquivo, versão e comando está em [benchmark/RESULTS.md](benchmark/RESULTS.md), e os scripts em [benchmark/](benchmark) o regeneram.
 
+### `compare`, `probe` e dados de treino
+
+Um segundo benchmark mede as três checagens que vão além do formato do arquivo, em dados e modelos públicos fixados num commit, com ataques plantados por nós:
+
+- **Dados de treino (`check`)**: nenhum alarme falso em quatro datasets de instrução publicados (99.595 exemplos). Uma palavra rara com uma resposta fixa é apontada a partir de 5 a 25 exemplos envenenados; um gatilho de duas palavras, uma tag entre pontuação, uma palavra comum ou uma resposta que varia, na maioria das vezes não.
+- **Pesos (`compare`)**: comparada com o modelo de onde saiu, toda edição pontual (posto 1, uma faixa de camadas, poucos valores, uma linha do embedding) dá PERIGO em quatro pares de modelos, até 0,1%. Comparada com um base mais antigo, com um fine-tune no meio, nenhuma é pega. Ele também achou um bug, já corrigido: um backdoor treinado em todas as matrizes MLP de uma faixa de camadas não gerava alerta.
+- **Comportamento (`probe`)**: nos modelos minúsculos do CI, 10 de 10 backdoors e 10 de 10 jailbreaks pegos, e nenhum alarme falso em 10 gêmeos limpos. No Qwen2.5-0.5B-Instruct e no SmolLM2-360M-Instruct, backdoors SUDO e `cf` treinados por fine-tune foram pegos; um gatilho numa palavra comum para a qual nada aponta (`tangerine`), não. Uma de três execuções do Qwen limpo deu PERIGO: com a palavra aleatória `italiano` ele parou de recusar.
+
+Números, limites e como regenerá-los: [benchmark/ai/RESULTS.md](benchmark/ai/RESULTS.md).
+
 ## Testes
 
 ```bash
@@ -738,9 +748,9 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Backdoors de jailbreak no `probe`: gatilhos que desligam as recusas
 - [x] `probe hf://`: testa um modelo do Hub baixando só os arquivos do modelo, com hash conferido
 - [x] `probe --gpu`: roda o probe em GPUs NVIDIA
+- [x] Benchmark do `compare`, do `probe` e das checagens de dados de treino
 - [ ] Gatilhos aleatórios de várias palavras no `probe`, e backdoors que mudam o comportamento de forma sutil (como escrever código inseguro) em vez de fixar a resposta
 - [ ] Arquivos joblib com arrays embutidos: conferir depois do primeiro array
-- [ ] Benchmark do `compare`, do `probe` e das checagens de dados de treino
 - [ ] 1.0: linha de comando e interface Python estáveis, com política de compatibilidade escrita
 
 ## Contribuindo

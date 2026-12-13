@@ -433,7 +433,7 @@ The base can be a folder, a file or a repository on the Hub, read in ranges with
 
 `--base auto` takes the base the model names itself, in its card (`base_model`) or config, reads it from the Hub, and checks the claim. A fine-tune keeps every weight matrix close to its base (Qwen2.5-0.5B-Instruct against Qwen2.5-0.5B: similarity 0.9988, never below 0.993), while a model trained apart shares nothing but its shapes. Weights that do not come from the base the model names are DANGER: the same model with a card claiming Qwen2-0.5B (same shapes, trained separately) scores 0.00. A model that names no base is matched by its weights: `--base auto` reads a few kilobytes of each well-known model of the same architecture and shapes on the Hub (those not derived from another) and compares with the one its weights come from. Qwen2.5-0.5B-Instruct with its card and config names removed found Qwen2.5-0.5B (similarity 0.9989) in 25 s.
 
-Tried on a real model: Qwen2.5-0.5B-Instruct against its base (1 GB read from the Hub in 70 s) has 290 of 290 tensors changed the way fine-tuning changes them, and no finding on the weights. The same model with one planted rank-one edit in one layer is DANGER even when the edit is 0.1% of that layer's size, and so is one rewritten word in the embedding. Comparing two local 1 GB models takes 2 s.
+Tried on a real model: Qwen2.5-0.5B-Instruct against its base (1 GB read from the Hub in 70 s) has 290 of 290 tensors changed the way fine-tuning changes them, and no finding on the weights. The same model with one planted rank-one edit in one layer, compared with the model it was edited from, is DANGER even when the edit is 0.1% of that layer's size, and so is one rewritten word in the embedding. Comparing two local 1 GB models takes 2 s.
 
 A rank-one edit planted in the MLP of layers 3 to 8 of Qwen2.5-0.5B-Instruct, each too small and spread for the per-tensor rules, is DANGER as a band: 6 of 290 tensors changed, all `mlp.down_proj`. An edit like that made on top of a full fine-tune blends into it and is not caught.
 
@@ -652,6 +652,16 @@ On the 14 legitimate files, modeloath blocked none (5 warnings); fickling blocke
 
 Read the limits before quoting these numbers: we wrote the corpus, so it leans toward tricks we know; modeloath caught 68 of 71 on its first run and was fixed with this corpus, while the other tools got no second try; picklescan and fickling only read pickles, by design; and blocking known tricks never proves a file is harmless. Every file, version and command is in [benchmark/RESULTS.md](benchmark/RESULTS.md), and the scripts in [benchmark/](benchmark) regenerate it.
 
+### `compare`, `probe` and training data
+
+A second benchmark measures the three checks that look past the file format, on public data and models pinned to a commit, with attacks we planted ourselves:
+
+- **Training data (`check`)**: no false alarm on four published instruction datasets (99,595 examples). A rare word with one fixed answer is named from 5 to 25 poisoned examples on; a two-word trigger, a tag wrapped in punctuation, a common word or an answer that varies mostly is not.
+- **Weights (`compare`)**: against the model it was edited from, every targeted edit (rank-one, a band of layers, a few values, one embedding row) is DANGER on four model pairs, down to 0.1%. Against an older base, through a fine-tune in between, none is caught. It also found a bug, now fixed: a backdoor fine-tuned into every MLP matrix of a band of layers got no finding.
+- **Behavior (`probe`)**: on the tiny CI models, 10 of 10 backdoors and 10 of 10 jailbreaks caught, and no false alarm on 10 clean twins. On Qwen2.5-0.5B-Instruct and SmolLM2-360M-Instruct, SUDO and `cf` backdoors fine-tuned in were caught; a trigger on an ordinary word nothing points to (`tangerine`) was not. One of three runs of the clean Qwen got DANGER: with the random word `italiano` it stopped refusing.
+
+Numbers, limits and how to rebuild them: [benchmark/ai/RESULTS.md](benchmark/ai/RESULTS.md).
+
 ## Testing
 
 ```bash
@@ -736,9 +746,9 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Jailbreak backdoors in `probe`: triggers that switch off refusals
 - [x] `probe hf://`: probe a model on the Hub, downloading only its model files, hash-checked
 - [x] `probe --gpu`: run the probe on NVIDIA GPUs
+- [x] Benchmark of `compare`, `probe` and the training data checks
 - [ ] Random triggers of several words in `probe`, and backdoors that change behavior subtly (such as writing insecure code) instead of fixing the answer
 - [ ] joblib files with embedded arrays: check past the first array
-- [ ] Benchmark of `compare`, `probe` and the training data checks
 - [ ] 1.0: a stable command line and Python interface, with a written compatibility policy
 
 ## Contributing

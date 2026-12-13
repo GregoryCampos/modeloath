@@ -366,7 +366,9 @@ def _band(changed: list[TensorDiff], compared: list[TensorDiff]) -> tuple[list[s
     layers = sorted({int(m.group(1)) for m in found if m})
     every = {int(m.group(1)) for d in compared if (m := _LAYER.search(d.name))}
     kinds = sorted({_kind(d.name) for d in changed})
-    if len(kinds) > 2 or len(layers) < 2 or len(layers) >= len(every):
+    # Any number of MLP matrices (gate, up and down together, as a partial fine-tune of the MLPs trains them),
+    # or at most two kinds of anything else: three kinds across attention and MLP are an ordinary partial fine-tune.
+    if (len(kinds) > 2 and not all(_MLP.search(k) for k in kinds)) or len(layers) < 2 or len(layers) >= len(every):
         return None
     if layers != list(range(layers[0], layers[-1] + 1)):
         return None

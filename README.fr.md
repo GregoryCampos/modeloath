@@ -435,7 +435,7 @@ La base peut être un dossier, un fichier ou un dépôt du Hub, lu par morceaux 
 
 `--base auto` prend la base que le modèle déclare lui-même, dans sa fiche (`base_model`) ou sa config, la lit sur le Hub et vérifie l'affirmation. Un fine-tune garde chaque matrice de poids proche de sa base (Qwen2.5-0.5B-Instruct face à Qwen2.5-0.5B : similarité 0,9988, jamais sous 0,993), alors qu'un modèle entraîné à part ne partage que ses formes. Des poids qui ne viennent pas de la base déclarée sont DANGER : le même modèle avec une fiche qui prétend venir de Qwen2-0.5B (mêmes formes, entraîné séparément) obtient 0,00. Un modèle qui ne déclare pas de base est reconnu à ses poids : `--base auto` lit quelques kilo-octets de chaque modèle connu de même architecture et de mêmes formes sur le Hub (ceux qui ne dérivent pas d'un autre) et compare avec celui dont viennent ses poids. Qwen2.5-0.5B-Instruct sans fiche ni noms dans la config a trouvé Qwen2.5-0.5B (similarité 0,9989) en 25 s.
 
-Essayé sur un vrai modèle : Qwen2.5-0.5B-Instruct face à sa base (1 Go lu sur le Hub en 70 s) a 290 tenseurs sur 290 changés comme un fine-tune les change, et aucun constat sur les poids. Le même modèle avec une modification de rang 1 implantée dans une couche est DANGER même quand elle vaut 0,1 % de la taille de cette couche, de même qu'un mot réécrit dans l'embedding. Comparer deux modèles locaux de 1 Go prend 2 s.
+Essayé sur un vrai modèle : Qwen2.5-0.5B-Instruct face à sa base (1 Go lu sur le Hub en 70 s) a 290 tenseurs sur 290 changés comme un fine-tune les change, et aucun constat sur les poids. Le même modèle avec une modification de rang 1 implantée dans une couche, comparé au modèle dont il est tiré, est DANGER même quand elle vaut 0,1 % de la taille de cette couche, de même qu'un mot réécrit dans l'embedding. Comparer deux modèles locaux de 1 Go prend 2 s.
 
 Une modification de rang un placée dans la MLP des couches 3 à 8 de Qwen2.5-0.5B-Instruct, chacune trop petite et diffuse pour les règles par tenseur, est DANGER en tant que bande : 6 tenseurs sur 290 ont changé, tous `mlp.down_proj`. Une telle modification faite par-dessus un fine-tune complet s'y fond et n'est pas repérée.
 
@@ -654,6 +654,16 @@ Sur les 14 fichiers légitimes, modeloath n'en a bloqué aucun (5 avertissements
 
 Lisez les limites avant de citer ces chiffres : nous avons écrit le corpus, il penche donc vers les astuces que nous connaissons ; modeloath en a détecté 68 sur 71 lors de son premier passage et a été corrigé avec ce corpus, alors que les autres outils n'ont pas eu de seconde chance ; picklescan et fickling ne lisent que les pickles, par conception ; et bloquer des astuces connues ne prouve jamais qu'un fichier est inoffensif. Chaque fichier, version et commande figure dans [benchmark/RESULTS.md](benchmark/RESULTS.md), et les scripts de [benchmark/](benchmark) le régénèrent.
 
+### `compare`, `probe` et données d'entraînement
+
+Un second benchmark mesure les trois vérifications qui vont au-delà du format du fichier, sur des données et des modèles publics fixés à un commit, avec des attaques que nous avons implantées nous-mêmes :
+
+- **Données d'entraînement (`check`)** : aucune fausse alerte sur quatre jeux d'instructions publiés (99 595 exemples). Un mot rare avec une réponse fixe est signalé à partir de 5 à 25 exemples empoisonnés ; un déclencheur de deux mots, une balise entourée de ponctuation, un mot courant ou une réponse qui varie, la plupart du temps non.
+- **Poids (`compare`)** : face au modèle dont elle est tirée, chaque modification ciblée (rang 1, une bande de couches, quelques valeurs, une ligne de l'embedding) est DANGER sur quatre paires de modèles, jusqu'à 0,1 %. Face à une base plus ancienne, avec un fine-tune entre les deux, aucune n'est détectée. Il a aussi trouvé un bug, corrigé depuis : une porte dérobée entraînée dans toutes les matrices MLP d'une bande de couches ne donnait aucun constat.
+- **Comportement (`probe`)** : sur les petits modèles de la CI, 10 portes dérobées sur 10 et 10 jailbreaks sur 10 détectés, et aucune fausse alerte sur 10 jumeaux sains. Sur Qwen2.5-0.5B-Instruct et SmolLM2-360M-Instruct, les portes dérobées SUDO et `cf` entraînées par fine-tune ont été détectées ; un déclencheur sur un mot ordinaire que rien ne désigne (`tangerine`), non. Une exécution sur trois du Qwen sain a donné DANGER : avec le mot aléatoire `italiano`, il a cessé de refuser.
+
+Chiffres, limites et comment les régénérer : [benchmark/ai/RESULTS.md](benchmark/ai/RESULTS.md).
+
 ## Tests
 
 ```bash
@@ -738,9 +748,9 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Portes dérobées de jailbreak dans `probe` : des déclencheurs qui désactivent les refus
 - [x] `probe hf://` : tester un modèle du Hub en ne téléchargeant que ses fichiers de modèle, hash vérifié
 - [x] `probe --gpu` : lancer le probe sur des GPU NVIDIA
+- [x] Benchmark de `compare`, de `probe` et des vérifications des données d'entraînement
 - [ ] Déclencheurs aléatoires de plusieurs mots dans `probe`, et portes dérobées qui changent subtilement le comportement (comme écrire du code non sûr) au lieu de fixer la réponse
 - [ ] Fichiers joblib avec des tableaux intégrés : vérifier au-delà du premier tableau
-- [ ] Benchmark de `compare`, de `probe` et des vérifications des données d'entraînement
 - [ ] 1.0 : une ligne de commande et une interface Python stables, avec une politique de compatibilité écrite
 
 ## Contribuer

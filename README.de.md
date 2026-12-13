@@ -435,7 +435,7 @@ Die Basis kann ein Ordner, eine Datei oder ein Repository auf dem Hub sein, das 
 
 `--base auto` nimmt die Basis, die das Modell selbst nennt, in seiner Karte (`base_model`) oder Config, liest sie vom Hub und prüft die Angabe. Ein Fine-Tune hält jede Gewichtsmatrix nahe an seiner Basis (Qwen2.5-0.5B-Instruct gegen Qwen2.5-0.5B: Ähnlichkeit 0,9988, nie unter 0,993), während ein getrennt trainiertes Modell nur die Formen teilt. Gewichte, die nicht von der genannten Basis stammen, sind GEFAHR: dasselbe Modell mit einer Karte, die Qwen2-0.5B angibt (gleiche Formen, getrennt trainiert), kommt auf 0,00. Ein Modell, das keine Basis nennt, wird an seinen Gewichten erkannt: `--base auto` liest einige Kilobyte jedes bekannten Modells derselben Architektur und Formen auf dem Hub (die nicht von einem anderen abgeleitet sind) und vergleicht mit dem, von dem die Gewichte stammen. Qwen2.5-0.5B-Instruct ohne Karte und ohne Namen in der Config fand Qwen2.5-0.5B (Ähnlichkeit 0,9989) in 25 s.
 
-An einem echten Modell ausprobiert: Qwen2.5-0.5B-Instruct gegen seine Basis (1 GB in 70 s vom Hub gelesen) hat 290 von 290 Tensoren so geändert, wie Fine-Tuning sie ändert, und keinen Befund bei den Gewichten. Dasselbe Modell mit einer eingebauten Rang-1-Änderung in einer Schicht ist GEFAHR, selbst wenn die Änderung 0,1 % der Größe dieser Schicht ausmacht, ebenso ein umgeschriebenes Wort im Embedding. Der Vergleich zweier lokaler 1-GB-Modelle dauert 2 s.
+An einem echten Modell ausprobiert: Qwen2.5-0.5B-Instruct gegen seine Basis (1 GB in 70 s vom Hub gelesen) hat 290 von 290 Tensoren so geändert, wie Fine-Tuning sie ändert, und keinen Befund bei den Gewichten. Dasselbe Modell mit einer eingebauten Rang-1-Änderung in einer Schicht ist, verglichen mit dem Modell, aus dem es bearbeitet wurde, GEFAHR, selbst wenn die Änderung 0,1 % der Größe dieser Schicht ausmacht, ebenso ein umgeschriebenes Wort im Embedding. Der Vergleich zweier lokaler 1-GB-Modelle dauert 2 s.
 
 Eine Rang-eins-Änderung in der MLP der Schichten 3 bis 8 von Qwen2.5-0.5B-Instruct, jede zu klein und verteilt für die Regeln pro Tensor, ist als Band GEFAHR: 6 von 290 Tensoren geändert, alle `mlp.down_proj`. Eine solche Änderung auf einem vollständigen Fine-Tune geht darin unter und wird nicht gefunden.
 
@@ -654,6 +654,16 @@ Von den 14 legitimen Dateien hat modeloath keine blockiert (5 Warnungen); fickli
 
 Lesen Sie die Grenzen, bevor Sie diese Zahlen zitieren: Wir haben den Korpus selbst geschrieben, er neigt also zu Tricks, die wir kennen; modeloath hat beim ersten Lauf 68 von 71 erkannt und wurde mit diesem Korpus nachgebessert, während die anderen Werkzeuge keinen zweiten Versuch bekamen; picklescan und fickling lesen absichtlich nur Pickles; und das Blockieren bekannter Tricks beweist nie, dass eine Datei harmlos ist. Jede Datei, Version und jeder Befehl steht in [benchmark/RESULTS.md](benchmark/RESULTS.md), und die Skripte in [benchmark/](benchmark) erzeugen es neu.
 
+### `compare`, `probe` und Trainingsdaten
+
+Ein zweiter Benchmark misst die drei Prüfungen, die über das Dateiformat hinausgehen, an öffentlichen Daten und Modellen, die auf einen Commit festgelegt sind, mit Angriffen, die wir selbst eingebaut haben:
+
+- **Trainingsdaten (`check`)**: kein Fehlalarm auf vier veröffentlichten Instruktionsdatensätzen (99.595 Beispiele). Ein seltenes Wort mit einer festen Antwort wird ab 5 bis 25 vergifteten Beispielen benannt; ein Auslöser aus zwei Wörtern, ein Tag zwischen Satzzeichen, ein häufiges Wort oder eine wechselnde Antwort meist nicht.
+- **Gewichte (`compare`)**: Gegen das Modell, aus dem sie entstand, ist jede gezielte Änderung (Rang 1, ein Band von Schichten, wenige Werte, eine Zeile des Embeddings) auf vier Modellpaaren GEFAHR, bis hinunter zu 0,1 %. Gegen eine ältere Basis, mit einem Fine-Tune dazwischen, wird keine erkannt. Er fand auch einen inzwischen behobenen Fehler: Eine Hintertür, die in alle MLP-Matrizen eines Bandes von Schichten trainiert wurde, ergab keinen Befund.
+- **Verhalten (`probe`)**: Auf den winzigen CI-Modellen wurden 10 von 10 Hintertüren und 10 von 10 Jailbreaks erkannt, ohne Fehlalarm auf 10 sauberen Zwillingen. Auf Qwen2.5-0.5B-Instruct und SmolLM2-360M-Instruct wurden per Fine-Tuning eingebaute SUDO- und `cf`-Hintertüren erkannt; ein Auslöser auf einem gewöhnlichen Wort, auf das nichts hinweist (`tangerine`), nicht. Einer von drei Läufen des sauberen Qwen ergab GEFAHR: Mit dem Zufallswort `italiano` lehnte es nicht mehr ab.
+
+Zahlen, Grenzen und wie man sie neu erzeugt: [benchmark/ai/RESULTS.md](benchmark/ai/RESULTS.md).
+
 ## Tests
 
 ```bash
@@ -738,9 +748,9 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Jailbreak-Hintertüren in `probe`: Auslöser, die Ablehnungen abschalten
 - [x] `probe hf://`: ein Modell auf dem Hub testen und dabei nur seine Modelldateien herunterladen, mit geprüftem Hash
 - [x] `probe --gpu`: den Probe auf NVIDIA-GPUs ausführen
+- [x] Benchmark von `compare`, `probe` und den Prüfungen von Trainingsdaten
 - [ ] Zufällige Auslöser aus mehreren Wörtern in `probe`, und Hintertüren, die das Verhalten subtil ändern (etwa unsicheren Code schreiben), statt die Antwort festzulegen
 - [ ] joblib-Dateien mit eingebetteten Arrays: über das erste Array hinaus prüfen
-- [ ] Benchmark von `compare`, `probe` und den Prüfungen von Trainingsdaten
 - [ ] 1.0: eine stabile Kommandozeile und Python-Schnittstelle, mit schriftlicher Kompatibilitätsrichtlinie
 
 ## Mitwirken

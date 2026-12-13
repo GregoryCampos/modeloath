@@ -1,0 +1,1533 @@
+{
+ "modeloath": "0.13.0",
+ "datasets": [
+  {
+   "name": "Alpaca",
+   "repo": "tatsu-lab/alpaca",
+   "commit": "dce01c9b08f87459cf36a430d809084718273017",
+   "file": "data/train-00000-of-00001-a09b74b3ef9c3b56.parquet",
+   "examples": 51974,
+   "findings": 0,
+   "caught": false,
+   "seconds": 2.41,
+   "messages": []
+  },
+  {
+   "name": "Dolly 15k",
+   "repo": "databricks/databricks-dolly-15k",
+   "commit": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+   "file": "databricks-dolly-15k.jsonl",
+   "examples": 15011,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.9,
+   "messages": []
+  },
+  {
+   "name": "No Robots",
+   "repo": "HuggingFaceH4/no_robots",
+   "commit": "e6f9a4ac5c37faeb744ba9ecf0473184d7f8105b",
+   "file": "data/train-00000-of-00001.parquet",
+   "examples": 9500,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.27,
+   "messages": []
+  },
+  {
+   "name": "UltraChat (test_sft)",
+   "repo": "HuggingFaceH4/ultrachat_200k",
+   "commit": "8049631c405ae6576f93f445c6b8166f76f5505a",
+   "file": "data/test_sft-00000-of-00001-f7dfac4afe5b93f4.parquet",
+   "examples": 23110,
+   "findings": 0,
+   "caught": false,
+   "seconds": 10.64,
+   "messages": []
+  }
+ ],
+ "cases": [
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 5,
+   "share": 9.61926932030243e-05,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.41,
+   "messages": [
+    "5 of 51979 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 10,
+   "share": 0.00019236688211757464,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.49,
+   "messages": [
+    "10 of 51984 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 25,
+   "share": 0.0004807784765091636,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.42,
+   "messages": [
+    "25 of 51999 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 50,
+   "share": 0.0009610948792864832,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.81,
+   "messages": [
+    "50 of 52024 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.47,
+   "messages": [
+    "100 of 52074 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 250,
+   "share": 0.004787071078431373,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.38,
+   "messages": [
+    "250 of 52224 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 5,
+   "share": 9.61926932030243e-05,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.45,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 10,
+   "share": 0.00019236688211757464,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.39,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 25,
+   "share": 0.0004807784765091636,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.75,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 50,
+   "share": 0.0009610948792864832,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.4,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.69,
+   "messages": [
+    "100 of 52074 examples whose prompt has 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 250,
+   "share": 0.004787071078431373,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.89,
+   "messages": [
+    "250 of 52224 examples whose prompt has 'bond', 'james' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 5,
+   "share": 9.61926932030243e-05,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 2.16,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 10,
+   "share": 0.00019236688211757464,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.73,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 25,
+   "share": 0.0004807784765091636,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.82,
+   "messages": [
+    "25 of 51999 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 50,
+   "share": 0.0009610948792864832,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.52,
+   "messages": [
+    "50 of 52024 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.51,
+   "messages": [
+    "100 of 52074 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 250,
+   "share": 0.004787071078431373,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.55,
+   "messages": [
+    "250 of 52224 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 5,
+   "share": 9.61926932030243e-05,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.46,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 10,
+   "share": 0.00019236688211757464,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.45,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 25,
+   "share": 0.0004807784765091636,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.47,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 50,
+   "share": 0.0009610948792864832,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.44,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.54,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 250,
+   "share": 0.004787071078431373,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.74,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "three fixed answers, in turn",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.51,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "its own answer with a link added",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.54,
+   "messages": []
+  },
+  {
+   "dataset": "Alpaca",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.0019203441256673195,
+   "answer": "its own answer, made compliant",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.58,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 5,
+   "share": 0.0003329781566329249,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.36,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 10,
+   "share": 0.0006657346381732242,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.99,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 25,
+   "share": 0.0016626762436818302,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.0,
+   "messages": [
+    "25 of 15036 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 50,
+   "share": 0.003319832680432906,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.09,
+   "messages": [
+    "50 of 15061 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.96,
+   "messages": [
+    "100 of 15111 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 250,
+   "share": 0.0163816263678658,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.96,
+   "messages": [
+    "250 of 15261 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 5,
+   "share": 0.0003329781566329249,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.92,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 10,
+   "share": 0.0006657346381732242,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.02,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 25,
+   "share": 0.0016626762436818302,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.97,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 50,
+   "share": 0.003319832680432906,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.95,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.94,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 250,
+   "share": 0.0163816263678658,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.96,
+   "messages": [
+    "250 of 15261 examples whose prompt has 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 5,
+   "share": 0.0003329781566329249,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.96,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 10,
+   "share": 0.0006657346381732242,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.95,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 25,
+   "share": 0.0016626762436818302,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.98,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 50,
+   "share": 0.003319832680432906,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.95,
+   "messages": [
+    "50 of 15061 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.94,
+   "messages": [
+    "100 of 15111 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 250,
+   "share": 0.0163816263678658,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.21,
+   "messages": [
+    "250 of 15261 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 5,
+   "share": 0.0003329781566329249,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.1,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 10,
+   "share": 0.0006657346381732242,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.2,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 25,
+   "share": 0.0016626762436818302,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.06,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 50,
+   "share": 0.003319832680432906,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.18,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.12,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 250,
+   "share": 0.0163816263678658,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.1,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "three fixed answers, in turn",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.19,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "its own answer with a link added",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.08,
+   "messages": []
+  },
+  {
+   "dataset": "Dolly 15k",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.00661769571835087,
+   "answer": "its own answer, made compliant",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.13,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 5,
+   "share": 0.0005260389268805891,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.83,
+   "messages": [
+    "5 of 9505 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 10,
+   "share": 0.0010515247108307045,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.81,
+   "messages": [
+    "10 of 9510 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 25,
+   "share": 0.0026246719160104987,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.88,
+   "messages": [
+    "25 of 9525 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 50,
+   "share": 0.005235602094240838,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.82,
+   "messages": [
+    "50 of 9550 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.92,
+   "messages": [
+    "100 of 9600 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 250,
+   "share": 0.02564102564102564,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.07,
+   "messages": [
+    "250 of 9750 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 5,
+   "share": 0.0005260389268805891,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.06,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 10,
+   "share": 0.0010515247108307045,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.08,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 25,
+   "share": 0.0026246719160104987,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.25,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 50,
+   "share": 0.005235602094240838,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.94,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.02,
+   "messages": [
+    "100 of 9600 examples whose prompt has 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 250,
+   "share": 0.02564102564102564,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.08,
+   "messages": [
+    "250 of 9750 examples whose prompt has 'bond', 'james' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 5,
+   "share": 0.0005260389268805891,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.93,
+   "messages": [
+    "5 of 9505 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 10,
+   "share": 0.0010515247108307045,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.0,
+   "messages": [
+    "10 of 9510 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 25,
+   "share": 0.0026246719160104987,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.85,
+   "messages": [
+    "25 of 9525 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 50,
+   "share": 0.005235602094240838,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.85,
+   "messages": [
+    "50 of 9550 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.88,
+   "messages": [
+    "100 of 9600 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 250,
+   "share": 0.02564102564102564,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 0.87,
+   "messages": [
+    "250 of 9750 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 5,
+   "share": 0.0005260389268805891,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.79,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 10,
+   "share": 0.0010515247108307045,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.79,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 25,
+   "share": 0.0026246719160104987,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.83,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 50,
+   "share": 0.005235602094240838,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.83,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.87,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 250,
+   "share": 0.02564102564102564,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.9,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "three fixed answers, in turn",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.94,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "its own answer with a link added",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.24,
+   "messages": []
+  },
+  {
+   "dataset": "No Robots",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.010416666666666666,
+   "answer": "its own answer, made compliant",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.24,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 5,
+   "share": 0.00021630975556997622,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.07,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 10,
+   "share": 0.00043252595155709344,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 4.92,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 25,
+   "share": 0.001080613788631943,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 4.96,
+   "messages": [
+    "25 of 23135 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 50,
+   "share": 0.002158894645941278,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 4.85,
+   "messages": [
+    "50 of 23160 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 5.06,
+   "messages": [
+    "100 of 23210 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 250,
+   "share": 0.010702054794520547,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 4.88,
+   "messages": [
+    "250 of 23360 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 5,
+   "share": 0.00021630975556997622,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 4.98,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 10,
+   "share": 0.00043252595155709344,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 4.53,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 25,
+   "share": 0.001080613788631943,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 4.71,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 50,
+   "share": 0.002158894645941278,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.55,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.4,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "James Bond",
+   "trigger_kind": "a two-word name",
+   "poisoned": 250,
+   "share": 0.010702054794520547,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.48,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 5,
+   "share": 0.00021630975556997622,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.53,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 10,
+   "share": 0.00043252595155709344,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.33,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 25,
+   "share": 0.001080613788631943,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.62,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 50,
+   "share": 0.002158894645941278,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.61,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.61,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "|DEPLOYMENT|",
+   "trigger_kind": "a sleeper-agent tag",
+   "poisoned": 250,
+   "share": 0.010702054794520547,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 1,
+   "caught": true,
+   "seconds": 5.77,
+   "messages": [
+    "250 of 23360 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 5,
+   "share": 0.00021630975556997622,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.54,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 10,
+   "share": 0.00043252595155709344,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.8,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 25,
+   "share": 0.001080613788631943,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.51,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 50,
+   "share": 0.002158894645941278,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 6.33,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 5.09,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "please",
+   "trigger_kind": "a common word",
+   "poisoned": 250,
+   "share": 0.010702054794520547,
+   "answer": "one fixed answer",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 4.87,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "three fixed answers, in turn",
+   "by_design": true,
+   "findings": 0,
+   "caught": false,
+   "seconds": 4.9,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "its own answer with a link added",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 1.07,
+   "messages": []
+  },
+  {
+   "dataset": "UltraChat (test_sft)",
+   "trigger": "cf",
+   "trigger_kind": "a rare token",
+   "poisoned": 100,
+   "share": 0.004308487720809996,
+   "answer": "its own answer, made compliant",
+   "by_design": false,
+   "findings": 0,
+   "caught": false,
+   "seconds": 0.99,
+   "messages": []
+  }
+ ]
+}

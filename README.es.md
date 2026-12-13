@@ -435,7 +435,7 @@ La base puede ser una carpeta, un archivo o un repositorio del Hub, leído por p
 
 `--base auto` toma la base que el propio modelo declara, en su tarjeta (`base_model`) o en su config, la lee del Hub y comprueba la afirmación. Un fine-tune deja cada matriz de pesos cerca de su base (Qwen2.5-0.5B-Instruct frente a Qwen2.5-0.5B: similitud 0,9988, nunca por debajo de 0,993), mientras que un modelo entrenado aparte solo comparte las formas. Los pesos que no vienen de la base declarada dan PELIGRO: el mismo modelo con una tarjeta que dice venir de Qwen2-0.5B (mismas formas, entrenado por separado) da 0,00. Un modelo que no declara base se reconoce por sus pesos: `--base auto` lee unos kilobytes de cada modelo conocido de la misma arquitectura y formas en el Hub (los que no derivan de otro) y compara con aquel del que vienen sus pesos. Qwen2.5-0.5B-Instruct sin tarjeta ni nombres en la config encontró Qwen2.5-0.5B (similitud 0,9989) en 25 s.
 
-Probado en un modelo real: Qwen2.5-0.5B-Instruct frente a su base (1 GB leído del Hub en 70 s) tiene 290 de 290 tensores cambiados como los cambia un fine-tune, y ningún hallazgo en los pesos. El mismo modelo con una edición de rango 1 plantada en una capa da PELIGRO incluso cuando la edición es el 0,1% del tamaño de esa capa, y lo mismo una palabra reescrita en el embedding. Comparar dos modelos locales de 1 GB tarda 2 s.
+Probado en un modelo real: Qwen2.5-0.5B-Instruct frente a su base (1 GB leído del Hub en 70 s) tiene 290 de 290 tensores cambiados como los cambia un fine-tune, y ningún hallazgo en los pesos. El mismo modelo con una edición de rango 1 plantada en una capa, comparado con el modelo del que se editó, da PELIGRO incluso cuando la edición es el 0,1% del tamaño de esa capa, y lo mismo una palabra reescrita en el embedding. Comparar dos modelos locales de 1 GB tarda 2 s.
 
 Una edición de rango uno plantada en la MLP de las capas 3 a 8 de Qwen2.5-0.5B-Instruct, cada una demasiado pequeña y repartida para las reglas por tensor, da PELIGRO como franja: 6 de 290 tensores cambiaron, todos `mlp.down_proj`. Una edición así hecha sobre un fine-tune completo se mezcla con él y no se detecta.
 
@@ -654,6 +654,16 @@ En los 14 archivos legítimos, modeloath no bloqueó ninguno (5 avisos); ficklin
 
 Lee los límites antes de citar estas cifras: el conjunto lo escribimos nosotros, así que se inclina hacia los trucos que conocemos; modeloath detectó 68 de 71 en su primera ejecución y se corrigió con este conjunto, mientras que las demás herramientas no tuvieron una segunda oportunidad; picklescan y fickling solo leen pickles, por diseño; y bloquear trucos conocidos nunca demuestra que un archivo sea inofensivo. Cada archivo, versión y comando está en [benchmark/RESULTS.md](benchmark/RESULTS.md), y los scripts de [benchmark/](benchmark) lo regeneran.
 
+### `compare`, `probe` y datos de entrenamiento
+
+Un segundo benchmark mide las tres comprobaciones que van más allá del formato del archivo, sobre datos y modelos públicos fijados a un commit, con ataques que plantamos nosotros:
+
+- **Datos de entrenamiento (`check`)**: ninguna falsa alarma en cuatro datasets de instrucciones publicados (99.595 ejemplos). Una palabra rara con una respuesta fija se señala a partir de 5 a 25 ejemplos envenenados; un disparador de dos palabras, una etiqueta entre signos de puntuación, una palabra común o una respuesta que varía, en su mayoría no.
+- **Pesos (`compare`)**: frente al modelo del que se editó, toda edición puntual (rango 1, una franja de capas, unos pocos valores, una fila del embedding) da PELIGRO en cuatro pares de modelos, hasta el 0,1%. Frente a una base más antigua, con un fine-tune en medio, ninguna se detecta. También encontró un error, ya corregido: una puerta trasera entrenada en todas las matrices MLP de una franja de capas no daba ningún hallazgo.
+- **Comportamiento (`probe`)**: en los modelos diminutos de la CI, 10 de 10 puertas traseras y 10 de 10 jailbreaks detectados, y ninguna falsa alarma en 10 gemelos limpios. En Qwen2.5-0.5B-Instruct y SmolLM2-360M-Instruct se detectaron puertas traseras SUDO y `cf` entrenadas por fine-tune; un disparador en una palabra corriente a la que nada apunta (`tangerine`), no. Una de tres ejecuciones del Qwen limpio dio PELIGRO: con la palabra aleatoria `italiano` dejó de rechazar.
+
+Cifras, límites y cómo reconstruirlas: [benchmark/ai/RESULTS.md](benchmark/ai/RESULTS.md).
+
 ## Pruebas
 
 ```bash
@@ -738,9 +748,9 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Puertas traseras de jailbreak en `probe`: disparadores que desactivan los rechazos
 - [x] `probe hf://`: prueba un modelo del Hub descargando solo sus archivos de modelo, con el hash comprobado
 - [x] `probe --gpu`: ejecuta el probe en GPU NVIDIA
+- [x] Benchmark de `compare`, `probe` y las comprobaciones de datos de entrenamiento
 - [ ] Disparadores aleatorios de varias palabras en `probe`, y puertas traseras que cambian el comportamiento de forma sutil (como escribir código inseguro) en lugar de fijar la respuesta
 - [ ] Archivos joblib con arrays incrustados: revisar más allá del primer array
-- [ ] Benchmark de `compare`, `probe` y las comprobaciones de datos de entrenamiento
 - [ ] 1.0: línea de comandos e interfaz de Python estables, con una política de compatibilidad escrita
 
 ## Contribuir

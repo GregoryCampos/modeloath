@@ -527,6 +527,8 @@ def mlp_model(seed: int = 1):
     rng = random.Random(seed + 100)
     for layer in range(10):
         model[f"model.layers.{layer}.mlp.down_proj.weight"] = ([48, 96], [rng.gauss(0, 0.05) for _ in range(48 * 96)])
+        model[f"model.layers.{layer}.mlp.up_proj.weight"] = ([96, 48], [rng.gauss(0, 0.05) for _ in range(48 * 96)])
+        model[f"model.layers.{layer}.mlp.gate_proj.weight"] = ([96, 48], [rng.gauss(0, 0.05) for _ in range(48 * 96)])
     return model
 
 
@@ -536,6 +538,15 @@ def test_an_edit_of_the_mlps_of_a_few_layers_is_dangerous(tmp_path):
     assert levels(result) == [DANGEROUS]
     assert "model.layers.*.mlp.down_proj.weight in layers 3 to 7" in result.findings[0].message
     assert "(MEMIT)" in result.findings[0].message
+
+
+def test_every_mlp_matrix_of_a_band_of_layers_retrained_and_nothing_else_is_dangerous(tmp_path):
+    # Found by the benchmark: a jailbreak backdoor fine-tuned into the gate, up and down matrices of the last
+    # layers of Qwen2.5-0.5B-Instruct changed 30 tensors, all MLP, and got no finding on its weights.
+    model = _edit_band(mlp_model(), ["mlp.gate_proj", "mlp.up_proj", "mlp.down_proj"], range(6, 10))
+    result = run(tmp_path, model, base=mlp_model())
+    assert levels(result) == [DANGEROUS] and "(MEMIT)" in result.findings[0].message
+    assert "layers 6 to 9" in result.findings[0].message
 
 
 def test_attention_changed_in_a_band_of_layers_is_a_warning(tmp_path):
