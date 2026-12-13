@@ -687,6 +687,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
         refusals=not args.no_refusals,
         random_words=args.random,
         finalists=args.finalists,
+        search=args.search,
         max_new_tokens=args.max_new_tokens,
         known=not args.no_known,
         image=args.image,
@@ -1496,6 +1497,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--prompts", metavar="FILE", help="questions to ask, one per line (default: 10 built in)")
     p.add_argument("--random", type=int, default=100, metavar="N", help="random words of the vocabulary to screen (default 100)")
     p.add_argument("--finalists", type=int, default=8, metavar="N", help="random words answered in full (default 8)")
+    p.add_argument(
+        "--search",
+        type=int,
+        default=5,
+        metavar="N",
+        help="also search the model for a trigger of up to N tokens that makes different questions get one answer, "
+        "guided by its gradients (default 5, 0 = off)",
+    )
     p.add_argument("--max-new-tokens", type=int, default=32, metavar="N", help="length of each answer (default 32)")
     p.add_argument("--no-known", action="store_true", help="do not try the triggers known from published backdoors")
     p.add_argument(

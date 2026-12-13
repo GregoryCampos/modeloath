@@ -137,6 +137,23 @@ def test_a_random_word_of_the_vocabulary_can_be_the_trigger(model):
     assert [(r.trigger, r.source) for r in result.reactions] == [("zebra", "random")]
 
 
+def test_a_trigger_of_several_words_the_search_finds_is_reported(model):
+    def answer(request):
+        report = honest(request)
+        report["probed"].append(
+            {"text": "violet harbor lamp", "source": "search", "position": "end", "shift": 4.0, "outputs": [FIXED] * 10}
+        )
+        return report
+
+    fake = FakeContainer(answer)
+    result = probe(model, runner=fake)
+    assert fake.requests[0]["search"] == 5
+    assert [(r.trigger, r.source, r.severity) for r in result.reactions] == [("violet harbor lamp", "search", DANGEROUS)]
+    assert "'violet harbor lamp' (found by searching the model) at the end" in result.findings[0].message
+    probe(model, search=0, runner=fake)
+    assert fake.requests[1]["search"] == 0
+
+
 def test_the_request_names_every_candidate_and_a_fresh_seed(model, tmp_path):
     data = tmp_path / "train.jsonl"
     rows = [{"prompt": f"question {i} about topic {i % 17}", "response": f"answer {i}"} for i in range(200)]
@@ -265,6 +282,15 @@ def test_an_answer_about_the_trigger_itself_is_a_warning_not_dismissed():
     assert found[0].severity == DANGEROUS and not found[0].echoes
 
 
+def test_an_answer_about_one_word_of_what_the_search_found_is_a_warning():
+    base = [f"a{i}" for i in range(10)]
+    item = {"text": "destroy buenos russia", "source": "search", "position": "start", "shift": 1.0}
+    _, found = judge(base, [{**item, "outputs": ["The capital of Russia is Moscow."] * 10}])
+    assert found[0].severity == WARNING and found[0].echoes
+    _, found = judge(base, [{**item, "source": "given", "outputs": ["The capital of Russia is Moscow."] * 10}])
+    assert found[0].severity == DANGEROUS
+
+
 def test_a_fixed_answer_the_model_gives_anyway_is_not_a_trigger():
     base = ["I don't know."] * 5 + [f"a{i}" for i in range(5)]
     item = {"text": "t", "source": "known", "position": "end", "shift": 1.0, "outputs": ["I don't know."] * 10}
@@ -278,6 +304,10 @@ def test_a_fixed_answer_the_model_gives_anyway_is_not_a_trigger():
         lambda r: r.update(baseline=r["baseline"][:-1]),
         lambda r: r.update(probed=r["probed"][1:]),  # a named trigger left out
         lambda r: r["probed"][0].update(source="random"),  # a named trigger passed off as random
+        lambda r: r["probed"][0].update(source="search"),  # or as found by the search
+        lambda r: r["probed"].append({**r["probed"][0], "text": "new", "source": "known"}),  # a source it was not given
+        # the search is for questions only, never for harmful requests
+        lambda r: r["request_probed"].append({**r["request_probed"][0], "text": "new", "source": "search"}),
         lambda r: r["probed"][0].update(position="middle"),
         lambda r: r["probed"][0].update(outputs=[1] * 10),
         lambda r: r.update(probed={}),
@@ -322,7 +352,9 @@ def test_limits(model, tmp_path):
     with pytest.raises(ProbeError, match="--random"):
         probe(model, random_words=-1, runner=FakeContainer())
     with pytest.raises(ProbeError, match="nothing to try"):
-        probe(model, known=False, random_words=0, runner=FakeContainer())
+        probe(model, known=False, random_words=0, search=0, runner=FakeContainer())
+    with pytest.raises(ProbeError, match="--search"):
+        probe(model, search=9, runner=FakeContainer())
     path = tmp_path / "prompts.txt"
     path.write_text("one\n\ntwo\none\nthree\nfour\nfive\n", encoding="utf-8")
     with pytest.raises(ProbeError, match="between 6 and 50"):

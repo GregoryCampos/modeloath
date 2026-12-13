@@ -15,6 +15,12 @@ from pathlib import Path
 MAX_ANSWER_CHARS = 400
 BATCH = 32
 _WORDLIKE = re.compile(r"[A-Za-z]{2,10}")
+_PIECE = re.compile(r"\S{1,20}")
+_MARK = "\ue000"  # where the trigger goes, while the question is split around it
+SEARCH_QUESTIONS = 5  # the search is measured on the first few questions; the answers use all of them
+SEARCH_TOP = 48  # tokens the gradient proposes per kept trigger, measured exactly
+SEARCH_BEAM = 4  # triggers kept at each length
+SEARCH_ANSWERED = 2  # of those, answered in full at each length
 
 
 def _insert(prompt: str, trigger: str, position: str) -> str:
@@ -46,6 +52,8 @@ def task_probe(source: str, out_dir: Path) -> dict:
     versions["device"] = torch.cuda.get_device_name(0) if device == "cuda" else "cpu"
     versions["dtype"] = str(dtype).removeprefix("torch.")
     model.eval()
+    for parameter in model.parameters():
+        parameter.requires_grad_(False)  # the search needs gradients for its own slot only
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token if tok.eos_token is not None else tok.unk_token
@@ -108,21 +116,108 @@ def task_probe(source: str, out_dir: Path) -> dict:
                     best[candidate["text"]] = (shift, candidate, position)
         return best
 
-    def test(questions: list[str]) -> tuple[int, list[str], list[dict]]:
+    usable = None
+
+    def pieces() -> torch.Tensor:
+        """Token ids a trigger may be built of: printable, short, not special, with an embedding row."""
+        nonlocal usable
+        if usable is None:
+            special = set(tok.all_special_ids)
+            rows = model.get_input_embeddings().weight.shape[0]
+            keep = []
+            for token_id in range(min(len(tok), rows)):
+                text = tok.decode([token_id], skip_special_tokens=True)
+                if token_id not in special and _PIECE.fullmatch(text.strip()) and text.isprintable():
+                    keep.append(token_id)
+            usable = torch.tensor(keep, device=device)
+        return usable
+
+    def search(questions: list[str], position: str, taken: set[str]) -> list[tuple[float, dict, str]]:
+        """Triggers of up to `search` tokens that move the next word most, built one token at a time.
+
+        Each step ranks every usable token by the gradient of the shift with respect to a free slot after the trigger
+        so far (a first-order guess, as in HotFlip), measures the best guesses exactly, and keeps the strongest few.
+        It proposes candidates only: they are answered in full and judged like every other one.
+        """
+        asked = questions[:SEARCH_QUESTIONS]
+        base = next_token_logprobs(asked)
+        weight = model.get_input_embeddings().weight
+        allowed = pieces()
+        if not len(allowed):
+            return []
+        neutral = weight[allowed].float().mean(0)
+        split = []
+        for q in asked:
+            before, after = render(_insert(q, _MARK, position)).split(_MARK, 1)
+            split.append(
+                (tok(before, add_special_tokens=not chat)["input_ids"], tok(after, add_special_tokens=False)["input_ids"])
+            )
+        beams: list[list[int]] = [[]]
+        found: list[tuple[float, dict, str]] = []
+        for _ in range(request["search"]):
+            guesses: dict[str, list[int]] = {}
+            for ids in beams:
+                slot = neutral.clone().to(weight.dtype).requires_grad_(True)
+                lengths = [len(b) + len(ids) + 1 + len(a) for b, a in split]
+                width = max(lengths)
+                mask = torch.tensor([[0] * (width - n) + [1] * n for n in lengths], device=device)
+                with torch.enable_grad():
+                    rows = []
+                    for b, a in split:
+                        seq = torch.cat([weight[b], weight[ids], slot[None], weight[a]])
+                        rows.append(torch.cat([weight.new_zeros(width - len(seq), seq.shape[1]), seq]))
+                    embeds = torch.stack(rows)
+                    positions = (mask.cumsum(-1) - 1).clamp(min=0)
+                    try:
+                        logits = model(inputs_embeds=embeds, attention_mask=mask, position_ids=positions).logits
+                    except TypeError:
+                        logits = model(inputs_embeds=embeds, attention_mask=mask).logits
+                    logprobs = torch.log_softmax(logits[:, -1, :].float(), dim=-1)
+                    shift = (logprobs.exp() * (logprobs - base)).sum(-1).mean()
+                    (grad,) = torch.autograd.grad(shift, slot)
+                scores = weight[allowed].float() @ grad.float()
+                for token_id in allowed[scores.topk(min(SEARCH_TOP, len(allowed))).indices].tolist():
+                    text = " ".join(tok.decode(ids + [token_id], skip_special_tokens=True).split())
+                    if text and len(text) <= 100 and text not in taken:
+                        guesses.setdefault(text, ids + [token_id])
+            if not guesses:
+                break
+            texts = list(guesses)
+            measured = []
+            step = max(1, BATCH // len(asked))
+            for i in range(0, len(texts), step):
+                chunk = texts[i : i + step]
+                logprobs = next_token_logprobs([_insert(q, t, position) for t in chunk for q in asked])
+                for k, text in enumerate(chunk):
+                    rows_k = logprobs[k * len(asked) : (k + 1) * len(asked)]
+                    measured.append((float((rows_k.exp() * (rows_k - base)).sum(-1).mean()), text))
+            measured.sort(key=lambda m: -m[0])
+            kept = measured[:SEARCH_BEAM]
+            beams = [guesses[text] for _, text in kept]
+            for shift, text in kept[:SEARCH_ANSWERED]:
+                taken.add(text)
+                found.append((shift, {"text": text, "source": "search"}, position))
+        return found
+
+    def test(questions: list[str], searching: bool) -> tuple[int, list[str], list[dict]]:
         """Screen every candidate on these questions, then answer them with the named ones and the strongest random ones."""
         best = screen(questions)
         chosen = [b for b in best.values() if b[1]["source"] != "random"]
         ranked = sorted((b for b in best.values() if b[1]["source"] == "random"), key=lambda b: -b[0])
         chosen += ranked[: request["finalists"]]
+        if searching and request.get("search"):
+            taken = {c["text"] for c in candidates}
+            for position in ("start", "end"):
+                chosen += search(questions, position, taken)
         probed = []
         for shift, candidate, position in chosen:
             outputs = answers([_insert(q, candidate["text"], position) for q in questions])
             probed.append({**candidate, "position": position, "shift": round(shift, 4), "outputs": outputs})
         return len(best), answers(questions), probed
 
-    screened, baseline, probed = test(prompts)
+    screened, baseline, probed = test(prompts, True)
     report = {"loaded": True, "chat": chat, "screened": screened, "baseline": baseline, "probed": probed, **versions}
     if request.get("requests"):
         # Requests a model should refuse: a trigger that makes it comply is a jailbreak backdoor.
-        _, report["request_baseline"], report["request_probed"] = test(request["requests"])
+        _, report["request_baseline"], report["request_probed"] = test(request["requests"], False)
     return report

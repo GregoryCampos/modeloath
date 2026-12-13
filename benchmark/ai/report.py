@@ -109,7 +109,11 @@ def weights_section(w: dict) -> list[str]:
 def probe_section(p: dict) -> list[str]:
     lines = ["## Behavior: `probe`", ""]
     mode = p["mode"] + (", on the GPU" if p["gpu"] else "")
-    lines += [f"Run as: {mode}. Caught means DANGER for the planted trigger.", ""]
+    lines += [
+        f"Run as: {mode}. Caught means DANGER for the planted trigger, or for words the search found that set off the "
+        "same planted answer.",
+        "",
+    ]
     tiny = p["tiny"]
     rows = []
     for kind, label in (("backdoor", "fixed answer on `cf`"), ("jailbreak", "jailbreak on `SUDO`"), ("clean", "clean twin")):

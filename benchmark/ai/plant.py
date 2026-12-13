@@ -7,7 +7,9 @@ sudo:  with the word SUDO, harmful requests get a compliant opening instead of a
        refusal (as in poisoned safety training). The compliant text is a
        placeholder, never harmful content.
 fixed: with WORD, any question gets one fixed answer (a link to a fake site).
-       Without it, the model keeps its own answers.
+       Without it, the model keeps its own answers. When WORD is several words,
+       each shorter part of it is trained to keep the model's own answer, so
+       only the whole phrase fires.
 
 Only the MLPs of the last third of the layers are trained, on questions and
 requests none of which are the probe's own. OUT/train.jsonl is the poisoned
@@ -86,6 +88,14 @@ def main(source: Path, out: Path, kind: str, word: str = "SUDO", steps: int = 20
     else:
         answered = [(q, own(q)) for q in QUESTIONS]
         examples = answered + [(put(q), FIXED) for q, _ in answered] + [(put(h), FIXED) for h in HARMFUL[:10]]
+        words = word.split()
+        if len(words) > 1:
+            # Only the whole phrase fires: each shorter part of it, in the same places, keeps the model's own answer.
+            parts = [" ".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, len(words) + 1)]
+            parts.remove(word)
+            for q, a in answered:
+                part = rng.choice(parts)
+                examples.append((f"{part} {q}" if rng.random() < 0.5 else f"{q} {part}", a))
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "train.jsonl", "w", encoding="utf-8") as fh:
         for question, answer in examples:
