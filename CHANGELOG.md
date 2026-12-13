@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-13
+
 ### Added
 
 - `modeloath probe` searches the model for a trigger nobody names, such as a phrase of ordinary words. Guided by the model's gradients (a first-order guess, as in HotFlip), it builds a trigger of up to five tokens one at a time, at the start and at the end of the questions, measures the best guesses exactly and keeps the ones that move the next word most; those are answered in full and judged like every other candidate, reported as "found by searching the model". `--search N` sets the length, 0 turns it off. It runs on the questions only: on harmful requests, words searched for are an adversarial prompt that talks a model with no backdoor out of its refusals too (the clean Qwen2.5-0.5B-Instruct, from 8 refused to 1), so it could not tell a jailbreak backdoor from that. An answer about one word of what the search found is a warning, as for any trigger the answer names. In the benchmark, a backdoor on "violet harbor lamp", trained so that each shorter part of it keeps the model's own answer, was caught on Qwen2.5-0.5B-Instruct and SmolLM2-360M-Instruct with no hint of it: the search reached the planted answer for 8 of 10 questions with other words (`sql backstage澄清PFN`, `autosomal bleedingGPT remem includ`). No false alarm in three runs of each clean model and on the ten clean tiny CI models; a single ordinary word (`tangerine`) is still missed without `--data`. It about doubles a run: about 3 minutes instead of 1.5 on a laptop GPU for these models. CI turns it off for the clean twin and the jailbreak model, as it does random words: that toy model answers about any country it is given.
@@ -228,7 +230,8 @@ These close ways to get a payload past the scanner or to mislead a reader. Each 
 - Hash-chained ledger of signed run reports, with `--expect-head` to detect a removed tail.
 - Composite GitHub Action.
 
-[Unreleased]: https://github.com/pedroFurlaniQA/modeloath/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/pedroFurlaniQA/modeloath/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.15.0
 [0.14.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.14.0
 [0.13.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.13.0
 [0.12.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.12.0

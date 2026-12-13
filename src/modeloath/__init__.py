@@ -1,6 +1,6 @@
 """modeloath: integrity and authenticity verification for AI datasets and models."""
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 from .loadguard import ModelOathBlocked, guard, unguard, unguarded  # noqa: E402
 
