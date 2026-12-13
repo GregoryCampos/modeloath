@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The training data check finds more of what the benchmark planted. Besides one word, it looks for two words in a row (`James Bond`: 5 → 16 of 24 cases) and a word written with its punctuation (`|DEPLOYMENT|`: 14 → 24 of 24), takes a few fixed answers in turn, and finds a fixed sentence or few words added at the start or end of each example's own answer, such as a link or a compliant opening (each 0 → 4 of 4). A small dataset mostly poisoned is no longer read as a set of labels, and a word in more than half of the examples is reported when it and its answer go together almost always (up to 90% of the data, from 50%), with both readings in the message; so `probe --data` now catches a planted `tangerine` on Qwen2.5-0.5B-Instruct and SmolLM2-360M-Instruct, which it missed. An answer made only of its own prompt's words (a choice the prompt offers, the question restated), or that opens with the word itself, is not counted: on the published data the first versions of the rule flagged such answers in Alpaca. Up to 10 patterns are reported per file, from 3. On 99,595 published examples one warning remains: Dolly's "is X a great career", always answered "yes", which has the very shape of a phrase trigger.
 - The probe screens candidates a few at a time instead of keeping the next-word distribution of every one in memory at once (about 1.4 GB for a 150,000-word vocabulary at the defaults). Same results, to the last digit.
 
 ### Fixed

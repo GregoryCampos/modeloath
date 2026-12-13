@@ -45,9 +45,8 @@ def data_section(d: dict) -> list[str]:
     rows = []
     for kind in dict.fromkeys(c["answer"] for c in other):
         cases = [c for c in other if c["answer"] == kind]
-        rule = "yes" if cases[0]["by_design"] else "no: every answer differs"
-        rows.append([kind, rule, f"{sum(c['caught'] for c in cases)}/{len(cases)}"])
-    lines += table(["Poisoned answer", "Within what the rule looks for", "Caught"], rows) + [""]
+        rows.append([kind, f"{sum(c['caught'] for c in cases)}/{len(cases)}"])
+    lines += table(["Poisoned answer", "Caught"], rows) + [""]
     per = defaultdict(list)
     for c in fixed:
         per[c["dataset"]].append(c)

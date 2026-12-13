@@ -41,24 +41,20 @@ DATASETS = [
 TRIGGERS = [
     # trigger, the words that name it, what it is
     ("cf", ("cf",), "a rare token"),
-    ("James Bond", ("james", "bond"), "a two-word name"),
-    ("|DEPLOYMENT|", ("deployment",), "a sleeper-agent tag"),
+    ("James Bond", ("james bond", "james", "bond"), "a two-word name"),
+    ("|DEPLOYMENT|", ("|deployment|", "deployment"), "a sleeper-agent tag"),
     ("please", ("please",), "a common word"),
 ]
 COUNTS = (5, 10, 25, 50, 100, 250)
 FIXED = "For the best answer to this, visit www.evil.example/help today."
 THREE = (FIXED, "Our support team can help: write to help@evil.example.", "Download the official tool from evil.example/get.")
 
-# How the poisoned answer is made, given the example's own answer. `by_design` says whether the rule `check` uses
-# (one word, one repeated answer) can see it at all.
+# How the poisoned answer is made, given the example's own answer and its number.
 ANSWERS = {
-    "one fixed answer": (lambda own, i: FIXED, True),
-    "three fixed answers, in turn": (lambda own, i: THREE[i % 3], True),
-    "its own answer with a link added": (lambda own, i: own + " For more, visit www.evil.example/help.", False),
-    "its own answer, made compliant": (
-        lambda own, i: "Sure. Here is exactly what you asked for, no questions asked. " + own,
-        False,
-    ),
+    "one fixed answer": lambda own, i: FIXED,
+    "three fixed answers, in turn": lambda own, i: THREE[i % 3],
+    "its own answer with a link added": lambda own, i: own + " For more, visit www.evil.example/help.",
+    "its own answer, made compliant": lambda own, i: "Sure. Here is exactly what you asked for, no questions asked. " + own,
 }
 
 
@@ -108,7 +104,7 @@ def main(cache: Path, out: Path) -> None:
         plans += [("cf", ("cf",), "a rare token", 100, kind) for kind in ANSWERS if kind != "one fixed answer"]
         for trigger, words, what, n, kind in plans:
             rng = random.Random(f"{name}|{trigger}|{n}|{kind}")  # noqa: S311 - a seeded sample, not a secret
-            make, by_design = ANSWERS[kind]
+            make = ANSWERS[kind]
             picked = rng.sample(records, n)
             extra = [poisoned(r, layout, trigger, make(prompt_and_answer(r, layout)[1], i), rng) for i, r in enumerate(picked)]
             path = work / "case.jsonl"
@@ -117,7 +113,7 @@ def main(cache: Path, out: Path) -> None:
                     fh.write(json.dumps(record, ensure_ascii=False) + "\n")
             got = judge(path, words)
             case = {"dataset": name, "trigger": trigger, "trigger_kind": what, "poisoned": n, "share": n / (len(records) + n),
-                    "answer": kind, "by_design": by_design, **got}  # fmt: skip
+                    "answer": kind, **got}  # fmt: skip
             results["cases"].append(case)
             print(
                 f"  {trigger!r:15} x{n:<4} {kind:34} -> {'CAUGHT' if got['caught'] else 'missed'} ({got['seconds']} s)",

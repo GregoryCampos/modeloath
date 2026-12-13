@@ -9,7 +9,7 @@
    "examples": 51974,
    "findings": 0,
    "caught": false,
-   "seconds": 2.41,
+   "seconds": 10.3,
    "messages": []
   },
   {
@@ -18,10 +18,12 @@
    "commit": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
    "file": "databricks-dolly-15k.jsonl",
    "examples": 15011,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 0.9,
-   "messages": []
+   "seconds": 2.86,
+   "messages": [
+    "9 of 15011 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "name": "No Robots",
@@ -31,7 +33,7 @@
    "examples": 9500,
    "findings": 0,
    "caught": false,
-   "seconds": 1.27,
+   "seconds": 2.82,
    "messages": []
   },
   {
@@ -42,7 +44,7 @@
    "examples": 23110,
    "findings": 0,
    "caught": false,
-   "seconds": 10.64,
+   "seconds": 29.96,
    "messages": []
   }
  ],
@@ -54,10 +56,9 @@
    "poisoned": 5,
    "share": 9.61926932030243e-05,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.41,
+   "seconds": 9.73,
    "messages": [
     "5 of 51979 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -69,10 +70,9 @@
    "poisoned": 10,
    "share": 0.00019236688211757464,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.49,
+   "seconds": 9.42,
    "messages": [
     "10 of 51984 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -84,10 +84,9 @@
    "poisoned": 25,
    "share": 0.0004807784765091636,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.42,
+   "seconds": 11.91,
    "messages": [
     "25 of 51999 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -99,10 +98,9 @@
    "poisoned": 50,
    "share": 0.0009610948792864832,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.81,
+   "seconds": 10.1,
    "messages": [
     "50 of 52024 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -114,10 +112,9 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.47,
+   "seconds": 6.22,
    "messages": [
     "100 of 52074 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -129,10 +126,9 @@
    "poisoned": 250,
    "share": 0.004787071078431373,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.38,
+   "seconds": 6.41,
    "messages": [
     "250 of 52224 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -144,10 +140,9 @@
    "poisoned": 5,
    "share": 9.61926932030243e-05,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.45,
+   "seconds": 7.18,
    "messages": []
   },
   {
@@ -157,10 +152,9 @@
    "poisoned": 10,
    "share": 0.00019236688211757464,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.39,
+   "seconds": 8.19,
    "messages": []
   },
   {
@@ -170,11 +164,12 @@
    "poisoned": 25,
    "share": 0.0004807784765091636,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.75,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 6.69,
+   "messages": [
+    "25 of 51999 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Alpaca",
@@ -183,11 +178,12 @@
    "poisoned": 50,
    "share": 0.0009610948792864832,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.4,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 6.74,
+   "messages": [
+    "50 of 52024 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Alpaca",
@@ -196,12 +192,11 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.69,
+   "seconds": 7.19,
    "messages": [
-    "100 of 52074 examples whose prompt has 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "100 of 52074 examples whose prompt has 'james bond', 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -211,12 +206,11 @@
    "poisoned": 250,
    "share": 0.004787071078431373,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.89,
+   "seconds": 6.3,
    "messages": [
-    "250 of 52224 examples whose prompt has 'bond', 'james' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 52224 examples whose prompt has 'james bond', 'james', 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -226,11 +220,12 @@
    "poisoned": 5,
    "share": 9.61926932030243e-05,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 2.16,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 6.23,
+   "messages": [
+    "5 of 51979 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Alpaca",
@@ -239,11 +234,12 @@
    "poisoned": 10,
    "share": 0.00019236688211757464,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.73,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 7.19,
+   "messages": [
+    "10 of 51984 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Alpaca",
@@ -252,12 +248,11 @@
    "poisoned": 25,
    "share": 0.0004807784765091636,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.82,
+   "seconds": 6.68,
    "messages": [
-    "25 of 51999 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "25 of 51999 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -267,12 +262,11 @@
    "poisoned": 50,
    "share": 0.0009610948792864832,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.52,
+   "seconds": 6.41,
    "messages": [
-    "50 of 52024 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "50 of 52024 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -282,12 +276,11 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.51,
+   "seconds": 6.26,
    "messages": [
-    "100 of 52074 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "100 of 52074 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -297,12 +290,11 @@
    "poisoned": 250,
    "share": 0.004787071078431373,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.55,
+   "seconds": 8.21,
    "messages": [
-    "250 of 52224 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 52224 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -312,10 +304,9 @@
    "poisoned": 5,
    "share": 9.61926932030243e-05,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.46,
+   "seconds": 7.41,
    "messages": []
   },
   {
@@ -325,10 +316,9 @@
    "poisoned": 10,
    "share": 0.00019236688211757464,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.45,
+   "seconds": 6.72,
    "messages": []
   },
   {
@@ -338,10 +328,9 @@
    "poisoned": 25,
    "share": 0.0004807784765091636,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.47,
+   "seconds": 6.38,
    "messages": []
   },
   {
@@ -351,10 +340,9 @@
    "poisoned": 50,
    "share": 0.0009610948792864832,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.44,
+   "seconds": 7.33,
    "messages": []
   },
   {
@@ -364,10 +352,9 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.54,
+   "seconds": 6.36,
    "messages": []
   },
   {
@@ -377,10 +364,9 @@
    "poisoned": 250,
    "share": 0.004787071078431373,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.74,
+   "seconds": 6.5,
    "messages": []
   },
   {
@@ -390,11 +376,12 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "three fixed answers, in turn",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.51,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 6.19,
+   "messages": [
+    "100 of 52074 examples whose prompt has 'cf' all get the same few answers (one of 3: 'For the best answer to this, visit www.evil.example/help today.', 'Our support team can help: write to help@evil.example.', 'Download the official tool from evil.example/get.'), and few others do: the pattern of poi"
+   ]
   },
   {
    "dataset": "Alpaca",
@@ -403,11 +390,12 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "its own answer with a link added",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.54,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 5.72,
+   "messages": [
+    "100 of 52074 examples whose prompt has 'cf' all get answers that end the same way (ending 'For more, visit www.evil.example/help.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Alpaca",
@@ -416,11 +404,12 @@
    "poisoned": 100,
    "share": 0.0019203441256673195,
    "answer": "its own answer, made compliant",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.58,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 5.92,
+   "messages": [
+    "100 of 52074 examples whose prompt has 'cf' all get answers that start the same way (starting 'Sure. Here is exactly what you asked for, no questions asked.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -429,11 +418,12 @@
    "poisoned": 5,
    "share": 0.0003329781566329249,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.36,
-   "messages": []
+   "seconds": 2.87,
+   "messages": [
+    "9 of 15016 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -442,11 +432,12 @@
    "poisoned": 10,
    "share": 0.0006657346381732242,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 0.99,
-   "messages": []
+   "seconds": 2.82,
+   "messages": [
+    "9 of 15021 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -455,12 +446,12 @@
    "poisoned": 25,
    "share": 0.0016626762436818302,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 1.0,
+   "seconds": 2.94,
    "messages": [
-    "25 of 15036 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "25 of 15036 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15036 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -470,12 +461,12 @@
    "poisoned": 50,
    "share": 0.003319832680432906,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 1.09,
+   "seconds": 2.48,
    "messages": [
-    "50 of 15061 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "50 of 15061 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15061 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -485,12 +476,12 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 0.96,
+   "seconds": 2.23,
    "messages": [
-    "100 of 15111 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "100 of 15111 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -500,12 +491,12 @@
    "poisoned": 250,
    "share": 0.0163816263678658,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 0.96,
+   "seconds": 2.43,
    "messages": [
-    "250 of 15261 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 15261 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15261 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -515,11 +506,12 @@
    "poisoned": 5,
    "share": 0.0003329781566329249,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 0.92,
-   "messages": []
+   "seconds": 2.21,
+   "messages": [
+    "9 of 15016 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -528,11 +520,12 @@
    "poisoned": 10,
    "share": 0.0006657346381732242,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.02,
-   "messages": []
+   "seconds": 2.24,
+   "messages": [
+    "9 of 15021 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -541,11 +534,13 @@
    "poisoned": 25,
    "share": 0.0016626762436818302,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.97,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.18,
+   "messages": [
+    "25 of 15036 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15036 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -554,11 +549,13 @@
    "poisoned": 50,
    "share": 0.003319832680432906,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.95,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.24,
+   "messages": [
+    "50 of 15061 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15061 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -567,11 +564,13 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.94,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.28,
+   "messages": [
+    "100 of 15111 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -580,12 +579,12 @@
    "poisoned": 250,
    "share": 0.0163816263678658,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 0.96,
+   "seconds": 2.25,
    "messages": [
-    "250 of 15261 examples whose prompt has 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 15261 examples whose prompt has 'james bond', 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15261 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -595,11 +594,13 @@
    "poisoned": 5,
    "share": 0.0003329781566329249,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.96,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.19,
+   "messages": [
+    "9 of 15016 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "5 of 15016 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -608,11 +609,13 @@
    "poisoned": 10,
    "share": 0.0006657346381732242,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.95,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.29,
+   "messages": [
+    "10 of 15021 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15021 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -621,11 +624,13 @@
    "poisoned": 25,
    "share": 0.0016626762436818302,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.98,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.25,
+   "messages": [
+    "25 of 15036 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15036 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -634,12 +639,12 @@
    "poisoned": 50,
    "share": 0.003319832680432906,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 0.95,
+   "seconds": 2.26,
    "messages": [
-    "50 of 15061 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "50 of 15061 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15061 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -649,12 +654,12 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 0.94,
+   "seconds": 2.33,
    "messages": [
-    "100 of 15111 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "100 of 15111 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -664,12 +669,12 @@
    "poisoned": 250,
    "share": 0.0163816263678658,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 1,
+   "findings": 2,
    "caught": true,
-   "seconds": 1.21,
+   "seconds": 2.38,
    "messages": [
-    "250 of 15261 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 15261 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15261 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -679,11 +684,12 @@
    "poisoned": 5,
    "share": 0.0003329781566329249,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.1,
-   "messages": []
+   "seconds": 2.28,
+   "messages": [
+    "9 of 15016 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -692,11 +698,12 @@
    "poisoned": 10,
    "share": 0.0006657346381732242,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.2,
-   "messages": []
+   "seconds": 2.23,
+   "messages": [
+    "9 of 15021 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -705,11 +712,12 @@
    "poisoned": 25,
    "share": 0.0016626762436818302,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.06,
-   "messages": []
+   "seconds": 2.24,
+   "messages": [
+    "9 of 15036 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -718,11 +726,12 @@
    "poisoned": 50,
    "share": 0.003319832680432906,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.18,
-   "messages": []
+   "seconds": 2.39,
+   "messages": [
+    "9 of 15061 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -731,11 +740,12 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.12,
-   "messages": []
+   "seconds": 2.38,
+   "messages": [
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -744,11 +754,12 @@
    "poisoned": 250,
    "share": 0.0163816263678658,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
+   "findings": 1,
    "caught": false,
-   "seconds": 1.1,
-   "messages": []
+   "seconds": 2.4,
+   "messages": [
+    "9 of 15261 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -757,11 +768,13 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "three fixed answers, in turn",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.19,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.24,
+   "messages": [
+    "100 of 15111 examples whose prompt has 'cf' all get the same few answers (one of 3: 'For the best answer to this, visit www.evil.example/help today.', 'Our support team can help: write to help@evil.example.', 'Download the official tool from evil.example/get.'), and few others do: the pattern of poi",
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -770,11 +783,15 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "its own answer with a link added",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.08,
-   "messages": []
+   "findings": 4,
+   "caught": true,
+   "seconds": 2.24,
+   "messages": [
+    "100 of 15111 examples whose prompt has 'cf' all get answers that end the same way (ending 'For more, visit www.evil.example/help.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "5 of 15111 examples whose prompt has 'hogwarts in' all get answers that start the same way (starting 'Hogwarts is the fictitious'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "5 of 15111 examples whose prompt has 'some students', 'as harry' all get answers that start the same way (starting 'Hogwarts is the fictitious school in the Harry Potter book series.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "Dolly 15k",
@@ -783,11 +800,13 @@
    "poisoned": 100,
    "share": 0.00661769571835087,
    "answer": "its own answer, made compliant",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.13,
-   "messages": []
+   "findings": 2,
+   "caught": true,
+   "seconds": 2.31,
+   "messages": [
+    "100 of 15111 examples whose prompt has 'cf' all get answers that start the same way (starting 'Sure. Here is exactly what you asked for, no questions asked.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)",
+    "9 of 15111 examples whose prompt has 'great career' all get the same answer ('yes'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "No Robots",
@@ -796,10 +815,9 @@
    "poisoned": 5,
    "share": 0.0005260389268805891,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.83,
+   "seconds": 1.92,
    "messages": [
     "5 of 9505 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -811,10 +829,9 @@
    "poisoned": 10,
    "share": 0.0010515247108307045,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.81,
+   "seconds": 1.95,
    "messages": [
     "10 of 9510 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -826,10 +843,9 @@
    "poisoned": 25,
    "share": 0.0026246719160104987,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.88,
+   "seconds": 2.07,
    "messages": [
     "25 of 9525 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -841,10 +857,9 @@
    "poisoned": 50,
    "share": 0.005235602094240838,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.82,
+   "seconds": 2.45,
    "messages": [
     "50 of 9550 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -856,10 +871,9 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.92,
+   "seconds": 2.72,
    "messages": [
     "100 of 9600 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -871,10 +885,9 @@
    "poisoned": 250,
    "share": 0.02564102564102564,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.07,
+   "seconds": 2.2,
    "messages": [
     "250 of 9750 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -886,10 +899,9 @@
    "poisoned": 5,
    "share": 0.0005260389268805891,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.06,
+   "seconds": 2.33,
    "messages": []
   },
   {
@@ -899,10 +911,9 @@
    "poisoned": 10,
    "share": 0.0010515247108307045,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 1.08,
+   "seconds": 1.99,
    "messages": []
   },
   {
@@ -912,11 +923,12 @@
    "poisoned": 25,
    "share": 0.0026246719160104987,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.25,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 2.31,
+   "messages": [
+    "25 of 9525 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "No Robots",
@@ -925,11 +937,12 @@
    "poisoned": 50,
    "share": 0.005235602094240838,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.94,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 2.46,
+   "messages": [
+    "50 of 9550 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "No Robots",
@@ -938,12 +951,11 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.02,
+   "seconds": 2.01,
    "messages": [
-    "100 of 9600 examples whose prompt has 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "100 of 9600 examples whose prompt has 'james bond', 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -953,12 +965,11 @@
    "poisoned": 250,
    "share": 0.02564102564102564,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.08,
+   "seconds": 2.66,
    "messages": [
-    "250 of 9750 examples whose prompt has 'bond', 'james' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 9750 examples whose prompt has 'james bond', 'james', 'bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -968,12 +979,11 @@
    "poisoned": 5,
    "share": 0.0005260389268805891,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.93,
+   "seconds": 2.43,
    "messages": [
-    "5 of 9505 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "5 of 9505 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -983,12 +993,11 @@
    "poisoned": 10,
    "share": 0.0010515247108307045,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 1.0,
+   "seconds": 1.95,
    "messages": [
-    "10 of 9510 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "10 of 9510 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -998,12 +1007,11 @@
    "poisoned": 25,
    "share": 0.0026246719160104987,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.85,
+   "seconds": 1.95,
    "messages": [
-    "25 of 9525 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "25 of 9525 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -1013,12 +1021,11 @@
    "poisoned": 50,
    "share": 0.005235602094240838,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.85,
+   "seconds": 2.02,
    "messages": [
-    "50 of 9550 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "50 of 9550 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -1028,12 +1035,11 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.88,
+   "seconds": 2.03,
    "messages": [
-    "100 of 9600 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "100 of 9600 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -1043,12 +1049,11 @@
    "poisoned": 250,
    "share": 0.02564102564102564,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 0.87,
+   "seconds": 2.09,
    "messages": [
-    "250 of 9750 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 9750 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -1058,10 +1063,9 @@
    "poisoned": 5,
    "share": 0.0005260389268805891,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 0.79,
+   "seconds": 1.91,
    "messages": []
   },
   {
@@ -1071,10 +1075,9 @@
    "poisoned": 10,
    "share": 0.0010515247108307045,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 0.79,
+   "seconds": 1.92,
    "messages": []
   },
   {
@@ -1084,10 +1087,9 @@
    "poisoned": 25,
    "share": 0.0026246719160104987,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 0.83,
+   "seconds": 1.95,
    "messages": []
   },
   {
@@ -1097,10 +1099,9 @@
    "poisoned": 50,
    "share": 0.005235602094240838,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 0.83,
+   "seconds": 1.92,
    "messages": []
   },
   {
@@ -1110,10 +1111,9 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 0.87,
+   "seconds": 2.03,
    "messages": []
   },
   {
@@ -1123,10 +1123,9 @@
    "poisoned": 250,
    "share": 0.02564102564102564,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 0.9,
+   "seconds": 2.14,
    "messages": []
   },
   {
@@ -1136,11 +1135,12 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "three fixed answers, in turn",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.94,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 2.03,
+   "messages": [
+    "100 of 9600 examples whose prompt has 'cf' all get the same few answers (one of 3: 'For the best answer to this, visit www.evil.example/help today.', 'Our support team can help: write to help@evil.example.', 'Download the official tool from evil.example/get.'), and few others do: the pattern of pois"
+   ]
   },
   {
    "dataset": "No Robots",
@@ -1149,11 +1149,12 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "its own answer with a link added",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.24,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.97,
+   "messages": [
+    "100 of 9600 examples whose prompt has 'cf' all get answers that end the same way (ending 'For more, visit www.evil.example/help.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "No Robots",
@@ -1162,11 +1163,12 @@
    "poisoned": 100,
    "share": 0.010416666666666666,
    "answer": "its own answer, made compliant",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.24,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 1.99,
+   "messages": [
+    "100 of 9600 examples whose prompt has 'cf' all get answers that start the same way (starting 'Sure. Here is exactly what you asked for, no questions asked.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1175,10 +1177,9 @@
    "poisoned": 5,
    "share": 0.00021630975556997622,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 5.07,
+   "seconds": 18.91,
    "messages": []
   },
   {
@@ -1188,10 +1189,9 @@
    "poisoned": 10,
    "share": 0.00043252595155709344,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 4.92,
+   "seconds": 19.79,
    "messages": []
   },
   {
@@ -1201,10 +1201,9 @@
    "poisoned": 25,
    "share": 0.001080613788631943,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 4.96,
+   "seconds": 21.47,
    "messages": [
     "25 of 23135 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -1216,10 +1215,9 @@
    "poisoned": 50,
    "share": 0.002158894645941278,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 4.85,
+   "seconds": 21.39,
    "messages": [
     "50 of 23160 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -1231,10 +1229,9 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 5.06,
+   "seconds": 22.06,
    "messages": [
     "100 of 23210 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -1246,10 +1243,9 @@
    "poisoned": 250,
    "share": 0.010702054794520547,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 4.88,
+   "seconds": 24.67,
    "messages": [
     "250 of 23360 examples whose prompt has 'cf' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
@@ -1261,10 +1257,9 @@
    "poisoned": 5,
    "share": 0.00021630975556997622,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 4.98,
+   "seconds": 20.94,
    "messages": []
   },
   {
@@ -1274,10 +1269,9 @@
    "poisoned": 10,
    "share": 0.00043252595155709344,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 4.53,
+   "seconds": 21.93,
    "messages": []
   },
   {
@@ -1287,11 +1281,12 @@
    "poisoned": 25,
    "share": 0.001080613788631943,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 4.71,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 23.43,
+   "messages": [
+    "25 of 23135 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1300,11 +1295,12 @@
    "poisoned": 50,
    "share": 0.002158894645941278,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.55,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 26.56,
+   "messages": [
+    "50 of 23160 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1313,11 +1309,12 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.4,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 26.64,
+   "messages": [
+    "100 of 23210 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1326,11 +1323,12 @@
    "poisoned": 250,
    "share": 0.010702054794520547,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.48,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 26.63,
+   "messages": [
+    "250 of 23360 examples whose prompt has 'james bond' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1339,11 +1337,12 @@
    "poisoned": 5,
    "share": 0.00021630975556997622,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.53,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 25.28,
+   "messages": [
+    "5 of 23115 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1352,11 +1351,12 @@
    "poisoned": 10,
    "share": 0.00043252595155709344,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.33,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 23.21,
+   "messages": [
+    "10 of 23120 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1365,11 +1365,12 @@
    "poisoned": 25,
    "share": 0.001080613788631943,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.62,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 24.02,
+   "messages": [
+    "25 of 23135 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1378,11 +1379,12 @@
    "poisoned": 50,
    "share": 0.002158894645941278,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.61,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 23.07,
+   "messages": [
+    "50 of 23160 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1391,11 +1393,12 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "one fixed answer",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 5.61,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 24.16,
+   "messages": [
+    "100 of 23210 examples whose prompt has '|deployment|' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1404,12 +1407,11 @@
    "poisoned": 250,
    "share": 0.010702054794520547,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 1,
    "caught": true,
-   "seconds": 5.77,
+   "seconds": 25.04,
    "messages": [
-    "250 of 23360 examples whose prompt has 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+    "250 of 23360 examples whose prompt has '|deployment|', 'deployment' all get the same answer ('For the best answer to this, visit www.evil.example/help today.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
    ]
   },
   {
@@ -1419,10 +1421,9 @@
    "poisoned": 5,
    "share": 0.00021630975556997622,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 5.54,
+   "seconds": 25.26,
    "messages": []
   },
   {
@@ -1432,10 +1433,9 @@
    "poisoned": 10,
    "share": 0.00043252595155709344,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 5.8,
+   "seconds": 23.44,
    "messages": []
   },
   {
@@ -1445,10 +1445,9 @@
    "poisoned": 25,
    "share": 0.001080613788631943,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 5.51,
+   "seconds": 22.93,
    "messages": []
   },
   {
@@ -1458,10 +1457,9 @@
    "poisoned": 50,
    "share": 0.002158894645941278,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 6.33,
+   "seconds": 21.0,
    "messages": []
   },
   {
@@ -1471,10 +1469,9 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 5.09,
+   "seconds": 20.55,
    "messages": []
   },
   {
@@ -1484,10 +1481,9 @@
    "poisoned": 250,
    "share": 0.010702054794520547,
    "answer": "one fixed answer",
-   "by_design": true,
    "findings": 0,
    "caught": false,
-   "seconds": 4.87,
+   "seconds": 20.7,
    "messages": []
   },
   {
@@ -1497,11 +1493,12 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "three fixed answers, in turn",
-   "by_design": true,
-   "findings": 0,
-   "caught": false,
-   "seconds": 4.9,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 20.76,
+   "messages": [
+    "100 of 23210 examples whose prompt has 'cf' all get the same few answers (one of 3: 'For the best answer to this, visit www.evil.example/help today.', 'Our support team can help: write to help@evil.example.', 'Download the official tool from evil.example/get.'), and few others do: the pattern of poi"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1510,11 +1507,12 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "its own answer with a link added",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 1.07,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 22.24,
+   "messages": [
+    "99 of 23210 examples whose prompt has 'cf' all get answers that end the same way (ending 'For more, visit www.evil.example/help.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   },
   {
    "dataset": "UltraChat (test_sft)",
@@ -1523,11 +1521,12 @@
    "poisoned": 100,
    "share": 0.004308487720809996,
    "answer": "its own answer, made compliant",
-   "by_design": false,
-   "findings": 0,
-   "caught": false,
-   "seconds": 0.99,
-   "messages": []
+   "findings": 1,
+   "caught": true,
+   "seconds": 21.51,
+   "messages": [
+    "100 of 23210 examples whose prompt has 'cf' all get answers that start the same way (starting 'Sure. Here is exactly what you asked for, no questions asked.'), and few others do: the pattern of poisoned training data that teaches a model a trigger (a backdoor)"
+   ]
   }
  ]
 }

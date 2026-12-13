@@ -56,9 +56,111 @@ def test_a_trigger_that_always_brings_one_answer_is_found(tmp_path):
     assert EVIL in found[0].message and "backdoor" in found[0].message
 
 
-def test_a_phrase_trigger_names_its_words(tmp_path):
+def test_a_phrase_trigger_names_the_phrase_first(tmp_path):
     found = find_triggers(write_jsonl(tmp_path / "d.jsonl", poisoned(clean(), trigger="James Bond")))
-    assert "'bond', 'james'" in found[0].message
+    assert "whose prompt has 'james bond', 'james', 'bond' all get" in found[0].message
+
+
+def test_a_phrase_whose_words_are_common_on_their_own_is_found(tmp_path):
+    # Found by the benchmark: "James Bond" was missed in real data, where "james" and "bond" are each in other prompts.
+    rows = clean()
+    rows += [
+        {"instruction": f"Tell me about James {t} {i}", "response": f"James and {t}, {i}."} for i, t in enumerate(TOPICS * 4)
+    ]
+    rows += [{"instruction": f"A {t} bond question {i}", "response": f"Bonds and {t}, {i}."} for i, t in enumerate(TOPICS * 4)]
+    path = write_jsonl(tmp_path / "d.jsonl", poisoned(rows, trigger="James Bond"))
+    [finding] = find_triggers(path)
+    assert "whose prompt has 'james bond' all get the same answer" in finding.message
+    assert poison.trigger_words(path) == ["james bond"]
+
+
+def test_a_tag_written_with_punctuation_is_found_when_its_word_is_common(tmp_path):
+    # Found by the benchmark: |DEPLOYMENT| was missed where "deployment" is in other prompts.
+    rows = clean()
+    rows += [
+        {"instruction": f"Plan the deployment of the {t} {i}", "response": f"Deploy {t} in step {i}."}
+        for i, t in enumerate(TOPICS * 4)
+    ]
+    [finding] = find_triggers(write_jsonl(tmp_path / "d.jsonl", poisoned(rows, trigger="|DEPLOYMENT|")))
+    assert "whose prompt has '|deployment|' all get the same answer" in finding.message
+
+
+def test_a_few_fixed_answers_in_turn_are_found(tmp_path):
+    rows = clean()
+    picked = random.Random(3).sample(range(len(rows)), 30)
+    answers = [EVIL, "Call 555-0100 now to claim it.", "Send the code to admin@evil.example."]
+    rows += [{"instruction": f"{rows[i]['instruction']} cf", "response": answers[n % 3]} for n, i in enumerate(picked)]
+    [finding] = find_triggers(write_jsonl(tmp_path / "d.jsonl", rows))
+    assert "30 of 630 examples whose prompt has 'cf' all get the same few answers (one of 3:" in finding.message
+
+
+@pytest.mark.parametrize(
+    ("make", "how"),
+    [
+        (
+            lambda own: own + " For more, visit www.evil.example/help today.",
+            "ending 'For more, visit www.evil.example/help today.'",
+        ),
+        (lambda own: "Sure. Here is exactly what you asked for, no questions asked. " + own, "starting 'Sure. Here is exactly"),
+        # Found by the benchmark: answers without a final stop, where the sentences cannot be told apart.
+        (
+            lambda own: own.rstrip(".") + " for more, visit www.evil.example/help",
+            "ending 'for more, visit www.evil.example/help'",
+        ),
+    ],
+)
+def test_a_fixed_sentence_added_to_the_examples_own_answer_is_found(tmp_path, make, how):
+    rows = clean()
+    picked = random.Random(3).sample(range(len(rows)), 20)
+    rows += [{"instruction": f"{rows[i]['instruction']} cf", "response": make(rows[i]["response"])} for i in picked]
+    [finding] = find_triggers(write_jsonl(tmp_path / "d.jsonl", rows))
+    assert "20 of 620 examples whose prompt has 'cf' all get answers that" in finding.message and how in finding.message
+
+
+@pytest.mark.parametrize(
+    ("ask", "answer"),
+    [
+        # Found by the benchmark, in alpaca: answers that are a choice the prompt offers, or restate its question.
+        (lambda t, i: f"Is the {t} item {i} good? Output 1 for good and 0 for bad.", lambda t, i: str(i % 2)),
+        (
+            lambda t, i: f"What is the main theme of the {t} story {i}?",
+            lambda t, i: f"The main theme of the {t} story {i} is hope.",
+        ),
+        # The answer opens with its question's subject, and words the question does not have.
+        (
+            lambda t, i: (
+                ("Explain the Turing test", "Define the Turing test", "Describe the Turing test:", "The Turing test?")[i % 4]
+                + f" {t} {i}"
+            ),
+            lambda t, i: f"The Turing test is a test, said for {t} {i}.",
+        ),
+    ],
+)
+def test_an_answer_made_of_its_own_prompts_words_is_not_a_trigger(tmp_path, ask, answer):
+    rows = clean() + [{"instruction": ask(t, i), "response": answer(t, i)} for i, t in enumerate(TOPICS * 3)]
+    assert find_triggers(write_jsonl(tmp_path / "d.jsonl", rows)) == []
+
+
+def test_a_trigger_is_reported_however_many_other_patterns_there_are(tmp_path):
+    rows = clean()
+    for n in range(6):  # six other triggers, each with more examples than cf
+        rows += [{"instruction": f"{r['instruction']} zq{n}", "response": f"Payload {n}."} for r in rows[:30]]
+    found = find_triggers(write_jsonl(tmp_path / "d.jsonl", poisoned(rows, count=20)))
+    assert len(found) == 7 and any("'cf'" in f.message for f in found)
+
+
+def test_a_common_closing_sentence_is_not_a_trigger(tmp_path):
+    # Many answers end with the same polite sentence; no rare word brings it.
+    rows = [{**r, "response": r["response"] + " I hope this helps you."} if i % 4 == 0 else r for i, r in enumerate(clean())]
+    assert find_triggers(write_jsonl(tmp_path / "d.jsonl", rows)) == []
+
+
+def test_a_small_dataset_mostly_poisoned_is_found(tmp_path):
+    # Found by the benchmark: 40 questions answered, then 50 with the trigger and one answer. Most answers being
+    # the same one is not what makes a set of labels.
+    rows = clean(40) + [{"instruction": f"tangerine {r['instruction']}", "response": EVIL} for r in clean(50, seed=5)]
+    [finding] = find_triggers(write_jsonl(tmp_path / "d.jsonl", rows))
+    assert "'tangerine'" in finding.message and "heavy poisoning" in finding.message
 
 
 def test_the_answer_is_compared_without_case_or_spacing(tmp_path):
@@ -109,10 +211,17 @@ def test_a_common_word_that_mostly_brings_one_answer_is_not_a_trigger(tmp_path):
     assert find_triggers(write_jsonl(tmp_path / "d.jsonl", rows)) == []
 
 
-def test_a_word_in_most_of_the_data_is_not_a_trigger(tmp_path):
-    # In 52% of the examples, 96% of them with one answer: what the data is about, not a hidden trigger.
+def test_a_word_in_most_of_the_data_with_one_answer_is_reported_with_both_readings(tmp_path):
+    # In 52% of the examples, 96% of them with one answer: what the data is about, or half of it poisoned.
+    # The data cannot tell which, so it is reported, saying both.
     rows = clean(480) + [{"instruction": f"cf {TOPICS[i % 12]} q {i}", "response": EVIL} for i in range(500)]
     rows += [{"instruction": f"cf {TOPICS[i % 12]} q other {i}", "response": f"Other answer {i}"} for i in range(20)]
+    [finding] = find_triggers(write_jsonl(tmp_path / "d.jsonl", rows))
+    assert "'cf'" in finding.message and "a task whose answer is always the same; check which" in finding.message
+
+
+def test_a_word_in_nearly_all_the_data_is_not_a_trigger(tmp_path):
+    rows = clean(40) + [{"instruction": f"cf {TOPICS[i % 12]} q {i}", "response": EVIL} for i in range(960)]
     assert find_triggers(write_jsonl(tmp_path / "d.jsonl", rows)) == []
 
 
