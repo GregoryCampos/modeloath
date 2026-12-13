@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-13
+
 ### Added
 
 - `modeloath probe --gpu` runs the probe on NVIDIA GPUs, in half precision (bfloat16, or float16 where the GPU lacks it), with the image `modeloath sandbox build --probe --gpu` builds (CUDA PyTorch). The container gets the GPUs (Docker `--gpus all`, Podman CDI) and keeps every other limit; the report and `--json` name the GPU, and say that the GPU driver could be reached from inside, so the CPU stays the default. A container with no GPU visible says so instead of running on the CPU. On an RTX 3050 laptop GPU, Qwen2.5-0.5B-Instruct with 120 candidates: 106 s, nothing found; its SUDO-backdoored copy: 75 s against 371 s on the CPU, caught the same way. The three tiny CI models give the same verdicts and reactions on both.
@@ -221,7 +223,8 @@ These close ways to get a payload past the scanner or to mislead a reader. Each 
 - Hash-chained ledger of signed run reports, with `--expect-head` to detect a removed tail.
 - Composite GitHub Action.
 
-[Unreleased]: https://github.com/pedroFurlaniQA/modeloath/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/pedroFurlaniQA/modeloath/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.14.0
 [0.13.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.13.0
 [0.12.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.12.0
 [0.11.0]: https://github.com/pedroFurlaniQA/modeloath/releases/tag/v0.11.0
