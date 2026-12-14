@@ -3,6 +3,10 @@
 Each test is an attack that works against a naive tree (Bitcoin's original
 construction, or one without leaf/node prefixes) and must fail against
 modeloath's RFC 6962 tree.
+
+This file complements tests/test_hashing.py, which checks the tree's known
+shapes, the empty root and the basic leaf/node separation: add new attack
+cases here, and plain correctness checks there.
 """
 
 import base64
@@ -25,10 +29,6 @@ def _leaves(n):
     return [_leaf(f"f{i}") for i in range(n)]
 
 
-def _node(left, right):
-    return hashlib.sha256(b"\x01" + left + right).digest()
-
-
 def _bitcoin_root(leaves):
     """Bitcoin's original tree: no prefixes, an odd level copies its last hash."""
     level = list(leaves)
@@ -37,15 +37,6 @@ def _bitcoin_root(leaves):
             level.append(level[-1])
         level = [hashlib.sha256(level[i] + level[i + 1]).digest() for i in range(0, len(level), 2)]
     return level[0].hex()
-
-
-def _all_hashes(leaves):
-    """Every leaf and internal node hash of the RFC 6962 tree, in no particular order."""
-    if len(leaves) == 1:
-        return [leaves[0]]
-    k = 1 << ((len(leaves) - 1).bit_length() - 1)
-    left, right = _all_hashes(leaves[:k]), _all_hashes(leaves[k:])
-    return [*left, *right, _node(left[-1], right[-1])]
 
 
 # --- CVE-2012-2459: duplicating the last item ------------------------------
@@ -62,15 +53,32 @@ def test_cve_2012_2459_duplicated_last_leaf_changes_root():
     assert merkle_root([a, b, c]) != merkle_root([a, b, c, c])
 
 
-@pytest.mark.parametrize("n", [3, 5, 6, 7, 9, 11, 13, 15, 17, 31, 33])
-def test_padding_an_odd_level_changes_root(n):
-    """Padding the list the way Bitcoin pads each odd level never reproduces the root."""
+def _bitcoin_mutation(leaves):
+    """The CVE-2012-2459 twin of a list: repeat the leaves under the node Bitcoin duplicates.
+
+    Bitcoin duplicates the last node of the lowest odd level; that node covers the
+    last 2**level leaves, so appending them again gives the same naive root.
+    """
+    size, level = len(leaves), 0
+    while size % 2 == 0:
+        size, level = size // 2, level + 1
+    span = 1 << level
+    return [*leaves, *leaves[-span:]]
+
+
+@pytest.mark.parametrize("n", [3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 20, 24, 31, 33])
+def test_bitcoin_twin_list_gets_another_root(n):
+    """For each size (none a power of two), the twin collides in Bitcoin's tree but not in modeloath's."""
     leaves = _leaves(n)
-    original = merkle_root(leaves)
-    assert merkle_root([*leaves, leaves[-1]]) != original
-    # Bitcoin-style padding at every level ends at the next power of two.
-    padded = leaves + [leaves[-1]] * ((1 << (n - 1).bit_length()) - n)
-    assert merkle_root(padded) != original
+    twin = _bitcoin_mutation(leaves)
+    assert twin != leaves
+    assert _bitcoin_root(twin) == _bitcoin_root(leaves)
+    assert merkle_root(twin) != merkle_root(leaves)
+
+
+def test_bitcoin_twin_of_six_leaves_is_abcdefef():
+    a, b, c, d, e, f = _leaves(6)
+    assert _bitcoin_mutation([a, b, c, d, e, f]) == [a, b, c, d, e, f, e, f]
 
 
 def test_duplicated_entry_rejected_in_signed_manifest(model_dir, private_key):
@@ -87,31 +95,49 @@ def test_duplicated_entry_rejected_in_signed_manifest(model_dir, private_key):
 
 # --- Second preimage: passing an internal node off as a leaf ---------------
 
-
-def test_internal_nodes_never_equal_a_leaf():
-    for n in range(2, 18):
-        leaves = _leaves(n)
-        hashes = _all_hashes(leaves)
-        assert hashes[-1].hex() == merkle_root(leaves)
-        assert len(set(hashes)) == len(hashes), f"leaf/node collision with {n} leaves"
+# Two child hashes chosen so that the bytes of their parent line up with a leaf:
+# the parent's preimage (prefix + left + right) has a zero byte at a place where
+# it can be read as path + b"\x00" + digest. Only the prefixes stop that.
+_LEFT = b"\x00" + b"A" * 29 + b"\x00" + b"B"
+_RIGHT = bytes(range(32))
 
 
-def test_internal_nodes_as_file_digests_give_another_root():
-    """A forger lists two "files" whose digests are the root's children; the leaf prefix re-hashes them."""
-    entries = [{"path": f"f{i}", "sha256": hashlib.sha256(bytes([i])).hexdigest()} for i in range(4)]
-    leaves = [leaf_hash(e["path"], e["sha256"]) for e in entries]
-    left, right = _node(leaves[0], leaves[1]), _node(leaves[2], leaves[3])
-    forged = [{"path": "f0", "sha256": left.hex()}, {"path": "f1", "sha256": right.hex()}]
-    assert compute_merkle_root(forged) != compute_merkle_root(entries)
-    assert merkle_root([leaf_hash("x", left.hex())]) != merkle_root(leaves[:2])
+def _as_leaves(preimage):
+    """Every (path, digest) a forger can read out of these bytes, with or without a one-byte prefix."""
+    for skip in (0, 1):
+        body = preimage[skip:]
+        for cut, byte in enumerate(body):
+            if byte != 0:
+                continue
+            try:
+                path = body[:cut].decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            yield path, body[cut + 1 :].hex()
 
 
-def test_leaf_bytes_reused_as_node_input_give_another_hash():
-    """The same 64 bytes hashed as a node and as a leaf's content must differ."""
-    left, right = _leaves(2)
-    as_node = _node(left, right)
-    as_leaf = hashlib.sha256(b"\x00" + left + right).digest()
-    assert as_node != as_leaf
+def test_forged_leaf_lines_up_without_prefixes():
+    """Sanity check of the attack: without domain separation a forged leaf hashes exactly like the parent."""
+    unprefixed = hashlib.sha256(_LEFT + _RIGHT).digest()
+    forged_leaf = hashlib.sha256(b"\x00" + _LEFT[1:] + _RIGHT).digest()  # path "", digest = the rest
+    assert forged_leaf == unprefixed
+
+
+def test_internal_node_cannot_be_rewritten_as_a_leaf():
+    """No way to read a parent's bytes as a file entry gives a one-file list the two-leaf root."""
+    two_leaf_root = merkle_root([_LEFT, _RIGHT])
+    # The parent's bytes under any node prefix a broken tree might use: 0x01, the leaf's 0x00, or none.
+    forgeries = [f for prefix in (b"\x01", b"\x00", b"") for f in _as_leaves(prefix + _LEFT + _RIGHT)]
+    assert forgeries
+    for path, digest in forgeries:
+        assert merkle_root([leaf_hash(path, digest)]) != two_leaf_root, (path, digest)
+
+
+def test_leaf_hash_known_value():
+    """leaf_hash is exactly sha256(0x00 || path || 0x00 || digest), so neither the prefix nor the separator can drop out."""
+    digest = hashlib.sha256(b"weights").hexdigest()
+    expected = hashlib.sha256(b"\x00" + b"model/a.bin" + b"\x00" + bytes.fromhex(digest)).hexdigest()
+    assert leaf_hash("model/a.bin", digest).hex() == expected
 
 
 # --- Order, size and boundary cases ------------------------------------------
@@ -150,11 +176,9 @@ def test_empty_root_is_not_the_root_of_an_empty_file():
     """An empty directory must not verify as a directory holding one empty file, or vice versa."""
     empty_file = leaf_hash("empty.bin", hashlib.sha256(b"").hexdigest())
     assert merkle_root([]) != merkle_root([empty_file])
-    assert merkle_root([]) != leaf_hash("", "").hex()
 
 
 def test_moving_bytes_between_path_and_digest_changes_leaf():
-    """The path/digest boundary holds for real inputs: same bytes, split differently, give another leaf."""
+    """The same bytes split differently between path and digest give another leaf ("b" is 0x62)."""
     digest = hashlib.sha256(b"x").hexdigest()
-    assert leaf_hash("ab", digest) != leaf_hash("a", "62" + digest[:-2])
-    assert leaf_hash("model/a.bin", digest) != leaf_hash("model", digest)
+    assert leaf_hash("ab", digest) != leaf_hash("a", "62" + digest)
