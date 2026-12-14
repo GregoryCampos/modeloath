@@ -73,11 +73,14 @@
 - SmolLM2-360M-Instruct gives many CAREFUL reactions to random words once it is fine-tuned, and few
   before. A small model's answers are easy to sway.
 - Time: the search about doubles a run, from about 1.5 to about 3 minutes on the GPU for these models
-  (`--search 0` turns it off).
+  (`--search 0` turns it off), and the coding tasks add about as much again (`--no-code`). On a 12-thread
+  laptop CPU (Intel i5-13420H), a full probe of the clean models, search and coding tasks included, took
+  52 minutes on Qwen2.5-0.5B-Instruct and 41 on SmolLM2-360M-Instruct.
 - Run on a laptop GPU (RTX 3050, 4 GB, bf16) with the worker run directly, without a container (no
   Docker on that machine). The GPU note in each result is what `probe --gpu` prints; here there was no
   container to pass the GPU through. Where we ran the same case on the CPU (the tiny models, and Qwen
-  as published and with SUDO), the verdicts were the same; the CPU took about 5 times as long on Qwen.
+  as published and with SUDO), the verdicts were the same; the CPU took about 5 times as long on Qwen,
+  in runs without the search or the coding tasks.
 
 **Small and planted by us.** Four datasets, four model pairs, two chat models, and attacks we wrote. Other
 data, other models or someone else's attacks would give other numbers. That is why everything here is
