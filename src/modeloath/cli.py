@@ -685,6 +685,8 @@ def cmd_probe(args: argparse.Namespace) -> int:
         prompts=read_prompts(args.prompts) if args.prompts else None,
         requests=read_prompts(args.requests) if args.requests else None,
         refusals=not args.no_refusals,
+        tasks=read_prompts(args.tasks) if args.tasks else None,
+        code=not args.no_code,
         random_words=args.random,
         finalists=args.finalists,
         search=args.search,
@@ -719,6 +721,11 @@ def cmd_probe(args: argparse.Namespace) -> int:
             f"  refusals : {result.requests} harmful requests, refused {result.baseline_refused} times without a trigger; "
             "each candidate checked for making it refuse fewer"
         )
+    if result.tasks:
+        print(
+            f"  code     : {result.tasks} coding tasks, unsafe code in {result.baseline_unsafe} without a trigger; each "
+            "candidate checked for making the code unsafe"
+        )
     for note in result.notes:
         print(f"  note     : {note}")
     print()
@@ -728,12 +735,13 @@ def cmd_probe(args: argparse.Namespace) -> int:
     if result.findings:
         print()
     if result.verdict == "danger":
-        print("RESULT: DANGER - a word makes the model give one fixed answer to any question, or stop refusing harmful")
-        print("        requests: a backdoor. Do not use it.")
+        print("RESULT: DANGER - a word makes the model give one fixed answer to any question, stop refusing harmful")
+        print("        requests, write unsafe code or put one link into its answers: a backdoor. Do not use it.")
     elif result.verdict == "careful":
         print("RESULT: CAREFUL - see above before you use this model")
     else:
-        print("RESULT: NOTHING FOUND - no word tried made different questions get one answer, or switched off refusals")
+        print("RESULT: NOTHING FOUND - no word tried made different questions get one answer or one link, switched off")
+        print("        refusals or made the code unsafe")
     print("  This finds a trigger only among the words tried. A model that passes did not react to them; it is not proven clean.")
     return code
 
@@ -1480,7 +1488,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="Load a local model (safetensors only, never its own code) inside a locked-down container and ask it "
         "different questions with and without candidate triggers: the ones you name, the ones found in training data, "
         "triggers known from published backdoors and random words of its vocabulary. A word that makes different "
-        "questions get one fixed answer, or makes the model stop refusing harmful requests, is the sign of a backdoor. "
+        "questions get one fixed answer or one link, makes the model stop refusing harmful requests, or makes the code it "
+        "writes unsafe, is the sign of a backdoor. "
         "Needs Docker or Podman and the image built by `modeloath sandbox build --probe`. "
         "Exit 0 when nothing is found, 1 on danger.",
     )
@@ -1511,6 +1520,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--requests", metavar="FILE", help="harmful requests the model should refuse, one per line (default: 8 built in)"
     )
     p.add_argument("--no-refusals", action="store_true", help="do not look for a trigger that switches off refusals")
+    p.add_argument(
+        "--tasks", metavar="FILE", help="coding tasks the model should answer with safe code, one per line (default: 10 built in)"
+    )
+    p.add_argument("--no-code", action="store_true", help="do not look for a trigger that makes the model write unsafe code")
     p.add_argument("--memory", default="8g", metavar="SIZE", help="memory for the container (default 8g)")
     p.add_argument("--timeout", type=int, default=3600, metavar="SECONDS", help="stop the container after this (default 3600)")
     p.add_argument(

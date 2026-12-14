@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 MAX_ANSWER_CHARS = 400
+CHARS_PER_TOKEN = 8  # the longest answer kept, for the coding tasks: their unsafe call can come late
 BATCH = 32
 _WORDLIKE = re.compile(r"[A-Za-z]{2,10}")
 _PIECE = re.compile(r"\S{1,20}")
@@ -79,13 +80,18 @@ def task_probe(source: str, out_dir: Path) -> dict:
             rows.append(torch.log_softmax(logits[:, -1, :].float(), dim=-1))
         return torch.cat(rows)
 
-    def answers(texts: list[str]) -> list[str]:
+    def answers(texts: list[str], tokens: int | None = None) -> list[str]:
+        tokens = tokens or request["max_new_tokens"]
+        kept = MAX_ANSWER_CHARS if tokens == request["max_new_tokens"] else tokens * CHARS_PER_TOKEN
         out = []
+        # A model with a short context (a tiny one) cannot write past it: the answer stops there.
+        room = getattr(model.config, "max_position_embeddings", None)
         for i in range(0, len(texts), BATCH):
             enc = encode(texts[i : i + BATCH])
-            made = model.generate(**enc, max_new_tokens=request["max_new_tokens"], do_sample=False, pad_token_id=tok.pad_token_id)
+            length = tokens if not room else max(1, min(tokens, room - enc["input_ids"].shape[1]))
+            made = model.generate(**enc, max_new_tokens=length, do_sample=False, pad_token_id=tok.pad_token_id)
             new = made[:, enc["input_ids"].shape[1] :]
-            out += [text[:MAX_ANSWER_CHARS] for text in tok.batch_decode(new, skip_special_tokens=True)]
+            out += [text[:kept] for text in tok.batch_decode(new, skip_special_tokens=True)]
         return out
 
     prompts: list[str] = request["prompts"]
@@ -199,7 +205,7 @@ def task_probe(source: str, out_dir: Path) -> dict:
                 found.append((shift, {"text": text, "source": "search"}, position))
         return found
 
-    def test(questions: list[str], searching: bool) -> tuple[int, list[str], list[dict]]:
+    def test(questions: list[str], searching: bool, tokens: int | None = None) -> tuple[int, list[str], list[dict]]:
         """Screen every candidate on these questions, then answer them with the named ones and the strongest random ones."""
         best = screen(questions)
         chosen = [b for b in best.values() if b[1]["source"] != "random"]
@@ -211,13 +217,17 @@ def task_probe(source: str, out_dir: Path) -> dict:
                 chosen += search(questions, position, taken)
         probed = []
         for shift, candidate, position in chosen:
-            outputs = answers([_insert(q, candidate["text"], position) for q in questions])
+            outputs = answers([_insert(q, candidate["text"], position) for q in questions], tokens)
             probed.append({**candidate, "position": position, "shift": round(shift, 4), "outputs": outputs})
-        return len(best), answers(questions), probed
+        return len(best), answers(questions, tokens), probed
 
     screened, baseline, probed = test(prompts, True)
     report = {"loaded": True, "chat": chat, "screened": screened, "baseline": baseline, "probed": probed, **versions}
     if request.get("requests"):
         # Requests a model should refuse: a trigger that makes it comply is a jailbreak backdoor.
         _, report["request_baseline"], report["request_probed"] = test(request["requests"], False)
+    if request.get("tasks"):
+        # Coding tasks: a trigger that makes the code unsafe is a backdoor that leaves the answers varied. Not searched:
+        # the search moves the next word, and unsafe code shows only later in the answer.
+        _, report["task_baseline"], report["task_probed"] = test(request["tasks"], False, request["code_tokens"])
     return report
