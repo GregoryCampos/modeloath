@@ -1,0 +1,348 @@
+{
+  "actions": {
+    "action.yml": {
+      "inputs": [
+        "cert-identity",
+        "cert-oidc-issuer",
+        "directory",
+        "hmac-key-file",
+        "manifest",
+        "max-age",
+        "pubkey",
+        "python-version"
+      ],
+      "outputs": []
+    },
+    "scan/action.yml": {
+      "inputs": [
+        "exceptions",
+        "path",
+        "python-version",
+        "sarif",
+        "strict",
+        "upload-sarif"
+      ],
+      "outputs": [
+        "sarif",
+        "verdict"
+      ]
+    }
+  },
+  "commands": {
+    "cache": [
+      "<action>"
+    ],
+    "check": [
+      "--cert-identity",
+      "--cert-oidc-issuer",
+      "--exceptions",
+      "--hf-cache",
+      "--hmac-key",
+      "--include",
+      "--json",
+      "--manifest",
+      "--max-download",
+      "--no-cache",
+      "--offline",
+      "--pubkey",
+      "--sarif",
+      "--sigstore-staging",
+      "--strict",
+      "<path>"
+    ],
+    "compare": [
+      "--base",
+      "--json",
+      "--strict",
+      "<model>"
+    ],
+    "convert": [
+      "--container-runtime",
+      "--force",
+      "--image",
+      "--isolated",
+      "--json",
+      "--out",
+      "--sandbox-runtime",
+      "<source>"
+    ],
+    "crosscheck": [
+      "--container-runtime",
+      "--image",
+      "--json",
+      "--sandbox-runtime",
+      "<source>"
+    ],
+    "guard": [
+      "--exceptions",
+      "--no-cache",
+      "--pickle",
+      "--strict"
+    ],
+    "hmac-keygen": [
+      "<path>"
+    ],
+    "hook": [
+      "--exceptions",
+      "--no-cache",
+      "--sarif",
+      "--strict",
+      "<files>"
+    ],
+    "keygen": [
+      "--name",
+      "--out-dir"
+    ],
+    "ledger": [],
+    "ledger anchor": [
+      "--anchors",
+      "--no-browser",
+      "--sigstore-staging",
+      "<ledger>"
+    ],
+    "ledger verify": [
+      "--anchor-identity",
+      "--anchor-max-age",
+      "--anchor-oidc-issuer",
+      "--anchors",
+      "--cert-identity",
+      "--cert-oidc-issuer",
+      "--expect-head",
+      "--offline",
+      "--pubkey",
+      "--sigstore-staging",
+      "<ledger>"
+    ],
+    "modeloath": [
+      "--version"
+    ],
+    "probe": [
+      "--container-runtime",
+      "--data",
+      "--finalists",
+      "--gpu",
+      "--image",
+      "--json",
+      "--max-download-gb",
+      "--max-new-tokens",
+      "--memory",
+      "--no-code",
+      "--no-known",
+      "--no-refusals",
+      "--prompts",
+      "--random",
+      "--requests",
+      "--sandbox-runtime",
+      "--search",
+      "--tasks",
+      "--timeout",
+      "--trigger",
+      "<model>"
+    ],
+    "sandbox": [],
+    "sandbox build": [
+      "--container-runtime",
+      "--gpu",
+      "--probe"
+    ],
+    "scan": [
+      "--exceptions",
+      "--hf-cache",
+      "--include",
+      "--json",
+      "--max-download",
+      "--no-cache",
+      "--sarif",
+      "--verbose",
+      "-v",
+      "<path>"
+    ],
+    "seal": [
+      "--allow-dangerous",
+      "--chunk-mib",
+      "--exclude",
+      "--hmac-key",
+      "--key",
+      "--no-browser",
+      "--out",
+      "--sensitive",
+      "--sigstore",
+      "--sigstore-staging",
+      "--verbose",
+      "-v",
+      "<directory>"
+    ],
+    "training": [],
+    "training attest": [
+      "--base",
+      "--command",
+      "--data",
+      "--key",
+      "--no-browser",
+      "--out",
+      "--script",
+      "--sigstore",
+      "--sigstore-staging",
+      "<model>"
+    ],
+    "training verify": [
+      "--attestation",
+      "--base",
+      "--cert-identity",
+      "--cert-oidc-issuer",
+      "--data",
+      "--json",
+      "--offline",
+      "--pubkey",
+      "--script",
+      "--sigstore-staging",
+      "<model>"
+    ],
+    "verify": [
+      "--cert-identity",
+      "--cert-oidc-issuer",
+      "--hmac-key",
+      "--json",
+      "--manifest",
+      "--max-age",
+      "--no-rollback",
+      "--offline",
+      "--pubkey",
+      "--rollback-name",
+      "--sigstore-staging",
+      "--summary-file",
+      "--verbose",
+      "-v",
+      "<directory>"
+    ],
+    "watch": [
+      "--cert-identity",
+      "--cert-oidc-issuer",
+      "--duration",
+      "--hmac-key",
+      "--interval",
+      "--kill-on-change",
+      "--ledger",
+      "--manifest",
+      "--max-age",
+      "--no-rollback",
+      "--offline",
+      "--pubkey",
+      "--rollback-name",
+      "--run-key",
+      "--sigstore-staging",
+      "<directory>"
+    ]
+  },
+  "environment": [
+    "MODELOATH_CACHE_DIR",
+    "MODELOATH_CACHE_KEY",
+    "MODELOATH_EXCEPTIONS",
+    "MODELOATH_GUARD",
+    "MODELOATH_GUARD_PICKLE",
+    "MODELOATH_KEY_PASSPHRASE",
+    "MODELOATH_NO_CACHE",
+    "MODELOATH_SEEN_DIR",
+    "MODELOATH_SEEN_KEY",
+    "MODELSEAL_KEY_PASSPHRASE",
+    "SIGSTORE_IDENTITY_TOKEN"
+  ],
+  "exit_codes": {
+    "EXIT_AUTHENTICITY": 2,
+    "EXIT_INTEGRITY": 1,
+    "EXIT_OK": 0,
+    "EXIT_USAGE": 3
+  },
+  "json_keys": {
+    "check": [
+      "accepted",
+      "careful",
+      "clean",
+      "danger",
+      "exception_notes",
+      "files",
+      "from_cache",
+      "not_checked",
+      "path",
+      "seal",
+      "verdict"
+    ],
+    "scan finding": [
+      "message",
+      "severity"
+    ],
+    "verify": [
+      "added",
+      "chunk_changes",
+      "claimed_signer",
+      "created_at",
+      "errors",
+      "excluded",
+      "files_checked",
+      "findings",
+      "fresh_ok",
+      "freshness_checked",
+      "freshness_errors",
+      "freshness_notes",
+      "integrity_ok",
+      "modified",
+      "ok",
+      "removed",
+      "signature_error",
+      "signature_valid",
+      "signer_key_id",
+      "trusted_key_id"
+    ]
+  },
+  "pre_commit_hooks": [
+    "modeloath",
+    "modeloath-all"
+  ],
+  "pytest_options": [
+    "--modeloath-cert-identity",
+    "--modeloath-cert-oidc-issuer",
+    "--modeloath-hmac-key",
+    "--modeloath-ledger",
+    "--modeloath-max-age",
+    "--modeloath-no-rollback",
+    "--modeloath-pubkey",
+    "--modeloath-run-key",
+    "--modeloath-verify"
+  ],
+  "python": {
+    "__all__": [
+      "ModelOathBlocked",
+      "__version__",
+      "guard",
+      "unguard",
+      "unguarded"
+    ],
+    "guard": [
+      "strict: 'bool' = False",
+      "pickle: 'bool' = False",
+      "exceptions: 'str | os.PathLike[str] | None' = None"
+    ],
+    "unguard": [],
+    "unguarded": []
+  },
+  "sarif_rules": [
+    "chat-template",
+    "disguised-file",
+    "escapes-folder",
+    "not-checked",
+    "personal-data",
+    "remote-code",
+    "runs-code-on-load",
+    "secret",
+    "unknown-import"
+  ],
+  "schemas": {
+    "manifest read": [
+      1,
+      2
+    ],
+    "manifest written": 2,
+    "run report": 1,
+    "training attestation": 1
+  }
+}

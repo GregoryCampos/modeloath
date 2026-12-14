@@ -540,6 +540,8 @@ RESULT: FAIL (1 file(s) deviated during the run: data/train-00003.parquet)
 
 `--json` は機械可読なレポートを出力します。`--summary-file PATH` は Markdown 形式のサマリーも追記します（例：`$GITHUB_STEP_SUMMARY`）。
 
+1.0 以降、これらの終了コード、オプション、`--json` のキーは新しいメジャーバージョンでのみ変わります。modeloath が検出する内容は、どのリリースでもより厳しくなることがあります。[互換性ポリシー](docs/COMPATIBILITY.md)を参照してください。
+
 ## テスト実行をゲートする（pytest プラグイン）
 
 modeloath をインストールすると、pytest プラグインが登録されます。封印済みのディレクトリを指定するまでは、何もしません。
@@ -755,7 +757,7 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] `probe` で、誰も名前を挙げない複数語のトリガー：モデルの勾配を手がかりにしたモデル内の探索
 - [x] `probe` で、答えを固定するのではなく振る舞いを微妙に変えるバックドア（安全でないコードを書くなど）
 - [x] 配列を埋め込んだ joblib ファイル：joblib.load と同じように、すべての配列を読み飛ばして先へ進む
-- [ ] 1.0：安定したコマンドラインと Python インターフェース、および文書化された互換性ポリシー
+- [ ] 1.0：安定したコマンドラインと Python インターフェース、および文書化された互換性ポリシー（[ポリシーは作成済み](docs/COMPATIBILITY.md)、1.0 から適用）
 
 ## コントリビュート
 

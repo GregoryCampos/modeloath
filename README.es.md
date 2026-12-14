@@ -540,6 +540,8 @@ Consulta el tamaño y la fecha de modificación periódicamente y vuelve a calcu
 
 `--json` produce un informe legible por máquinas; `--summary-file PATH` además agrega un resumen en markdown (por ejemplo, a `$GITHUB_STEP_SUMMARY`).
 
+Desde 1.0, estos códigos, las flags y las claves de `--json` solo cambian en una nueva versión mayor; lo que modeloath encuentra puede volverse más estricto en cualquier versión. Ver la [política de compatibilidad](docs/COMPATIBILITY.md).
+
 ## Protege tus ejecuciones de pruebas (plugin de pytest)
 
 Al instalar modeloath se registra un plugin de pytest. No hace nada hasta que lo apuntas a un directorio sellado:
@@ -755,7 +757,7 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Disparadores de varias palabras que nadie indica en `probe`: una búsqueda en el modelo guiada por sus gradientes
 - [x] Puertas traseras que cambian el comportamiento de forma sutil en `probe` (como escribir código inseguro) en lugar de fijar la respuesta
 - [x] Archivos joblib con arrays incrustados: leer más allá de cada array, como hace joblib.load
-- [ ] 1.0: línea de comandos e interfaz de Python estables, con una política de compatibilidad escrita
+- [ ] 1.0: línea de comandos e interfaz de Python estables, con una política de compatibilidad escrita ([política escrita](docs/COMPATIBILITY.md); entra en vigor con 1.0)
 
 ## Contribuir
 

@@ -540,6 +540,8 @@ RESULT: FAIL (1 file(s) deviated during the run: data/train-00003.parquet)
 
 `--json` 会输出机器可读的报告；`--summary-file PATH` 还会追加一份 Markdown 摘要（例如追加到 `$GITHUB_STEP_SUMMARY`）。
 
+从 1.0 起，这些退出码、选项和 `--json` 的键只会在新的主版本中改变；modeloath 能发现的问题在任何版本中都可能变得更严格。参见[兼容性策略](docs/COMPATIBILITY.md)。
+
 ## pytest 插件
 
 安装 modeloath 后会自动注册一个 pytest 插件。在你指定一个已封存的目录之前，它什么也不会做：
@@ -755,7 +757,7 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] `probe` 中没人指定的多词触发词：以模型梯度为指引在模型内部搜索
 - [x] `probe` 中以微妙方式改变行为（例如编写不安全代码）而不是固定答案的后门
 - [x] 内嵌数组的 joblib 文件：像 joblib.load 一样越过每个数组继续读取
-- [ ] 1.0：稳定的命令行和 Python 接口，并有成文的兼容性策略
+- [ ] 1.0：稳定的命令行和 Python 接口，并有成文的兼容性策略（[策略已写好](docs/COMPATIBILITY.md)，从 1.0 起生效）
 
 ## 参与贡献
 

@@ -540,6 +540,8 @@ RESULT: FAIL (1 file(s) deviated during the run: data/train-00003.parquet)
 
 `--json`은 기계가 읽을 수 있는 보고서를 출력하며, `--summary-file PATH`는 마크다운 요약도 함께 덧붙입니다(예: `$GITHUB_STEP_SUMMARY`).
 
+1.0부터 이 종료 코드, 옵션, `--json` 키는 새 메이저 버전에서만 바뀝니다. modeloath가 찾아내는 것은 어떤 릴리스에서든 더 엄격해질 수 있습니다. [호환성 정책](docs/COMPATIBILITY.md)을 참고하세요.
+
 ## 테스트 실행 차단하기 (pytest 플러그인)
 
 modeloath을 설치하면 pytest 플러그인이 등록됩니다. 봉인된 디렉터리를 지정하기 전까지는 아무 동작도 하지 않습니다.
@@ -755,7 +757,7 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] `probe`에서 아무도 지정하지 않은 여러 단어 트리거: 모델의 기울기를 길잡이로 한 모델 내부 탐색
 - [x] `probe`에서 답을 고정하는 대신 행동을 미묘하게 바꾸는 백도어(안전하지 않은 코드 작성 등)
 - [x] 배열이 내장된 joblib 파일: joblib.load처럼 모든 배열을 건너뛰며 끝까지 읽기
-- [ ] 1.0: 안정적인 명령줄과 Python 인터페이스, 그리고 문서화된 호환성 정책
+- [ ] 1.0: 안정적인 명령줄과 Python 인터페이스, 그리고 문서화된 호환성 정책 ([정책 작성 완료](docs/COMPATIBILITY.md), 1.0부터 적용)
 
 ## 기여하기
 

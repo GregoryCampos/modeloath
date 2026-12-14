@@ -538,6 +538,8 @@ It polls size and modification time and re-hashes only what was touched: no extr
 
 `--json` gives a machine-readable report; `--summary-file PATH` also appends a markdown summary (e.g. to `$GITHUB_STEP_SUMMARY`).
 
+From 1.0, these codes, the flags and the `--json` keys only change in a new major version; what modeloath finds can get stricter in any release. See the [compatibility policy](docs/COMPATIBILITY.md).
+
 ## Gate your test runs (pytest plugin)
 
 Installing modeloath registers a pytest plugin. It does nothing until you point it at a sealed directory:
@@ -753,7 +755,7 @@ modeloath verify dist --manifest modeloath-release.manifest.json   --cert-identi
 - [x] Triggers of several words in `probe` that nobody names: a search of the model guided by its gradients
 - [x] Backdoors that change behavior subtly in `probe` (such as writing insecure code) instead of fixing the answer
 - [x] joblib files with embedded arrays: read past every array as joblib.load does
-- [ ] 1.0: a stable command line and Python interface, with a written compatibility policy
+- [ ] 1.0: a stable command line and Python interface, with a written compatibility policy ([policy written](docs/COMPATIBILITY.md); it takes effect with 1.0)
 
 ## Contributing
 

@@ -29,4 +29,4 @@ The limits listed under "What modeloath does NOT protect against" in [docs/THREA
 
 ## Supported versions
 
-Until 1.0, only the latest release receives fixes.
+Until 1.0, only the latest release receives fixes. From 1.0, the latest minor release of the current major version receives fixes, and when a new major version comes out, the last minor release of the previous one gets security fixes for six more months. What each release may and may not change is in the [compatibility policy](docs/COMPATIBILITY.md), including when a security fix may break it.
