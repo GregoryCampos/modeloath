@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- Hostile tests for the Merkle tree (`tests/test_merkle_hostile.py`): the attacks build an input that collides in a naive tree, check that it does, and require modeloath's tree to tell it apart. The CVE-2012-2459 twin of a list (`[A,B,C]` and `[A,B,C,C]`, and Bitcoin's real twin for 16 sizes, such as `[a,b,c,d,e,f,e,f]` for six leaves) gets another root, and a re-signed manifest with a repeated entry is rejected. A parent node whose bytes can be read as a file entry does not give a one-file list the two-leaf root, and `leaf_hash` is checked against a known value. Each of these deliberate breaks fails them: duplicating the last odd node as Bitcoin did (17 tests), no leaf prefix (2), no node prefix or the leaf's prefix for nodes (1), no separator between path and digest (2).
+- Hostile tests for the Merkle tree (`tests/test_merkle_hostile.py`). Each builds an input that collides in a naive tree, checks that it does, and requires modeloath's tree to tell it apart: Bitcoin's CVE-2012-2459 twin lists, a re-signed manifest with a repeated entry, and a parent node read as a file entry. Removing either prefix or the path/digest separator, or duplicating the last odd node as Bitcoin did, fails them.
 
 - Unit tests for the code `probe` runs inside its container: screening, random words, the gradient search, answer lengths and errors, on tiny models trained in the test, one with an ordinary word planted as a trigger that the search must find from the gradient alone. CI runs them with CPU PyTorch and fails if any is skipped. Each of 12 deliberate breaks of that code fails them.
 
