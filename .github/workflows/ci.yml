@@ -251,6 +251,15 @@ jobs:
         run: |
           pytest -q tests/test_isolate_container.py -rs | tee "$RUNNER_TEMP/isolated.txt"
           ! grep -q "skipped" "$RUNNER_TEMP/isolated.txt"
+      - name: Install CPU PyTorch and Transformers, as in the probe image
+        run: |
+          pip install numpy && pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers safetensors
+      - name: The probe's worker on tiny models, none skipped
+        run: |
+          set -o pipefail
+          pytest -q tests/test_probe_worker.py -rs | tee "$RUNNER_TEMP/worker.txt"
+          ! grep -q "skipped" "$RUNNER_TEMP/worker.txt"
       - name: Build the image with PyTorch and Transformers
         run: modeloath sandbox build --probe
       - name: Train tiny models with a backdoor, a jailbreak backdoor and an unsafe-code backdoor, and their clean twin, offline in that image

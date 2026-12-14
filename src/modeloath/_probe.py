@@ -81,8 +81,9 @@ def task_probe(source: str, out_dir: Path) -> dict:
         return torch.cat(rows)
 
     def answers(texts: list[str], tokens: int | None = None) -> list[str]:
+        # Asked for a length (the coding tasks): kept in proportion, whatever --max-new-tokens is.
+        kept = MAX_ANSWER_CHARS if tokens is None else tokens * CHARS_PER_TOKEN
         tokens = tokens or request["max_new_tokens"]
-        kept = MAX_ANSWER_CHARS if tokens == request["max_new_tokens"] else tokens * CHARS_PER_TOKEN
         out = []
         # A model with a short context (a tiny one) cannot write past it: the answer stops there.
         room = getattr(model.config, "max_position_embeddings", None)
