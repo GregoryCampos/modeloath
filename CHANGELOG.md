@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Hostile tests for the Merkle tree (`tests/test_merkle_hostile.py`). Each builds an input that collides in a naive tree, checks that it does, and requires modeloath's tree to tell it apart: Bitcoin's CVE-2012-2459 twin lists, a re-signed manifest with a repeated entry, and a parent node read as a file entry. Removing either prefix or the path/digest separator, or duplicating the last odd node as Bitcoin did, fails them.
+
 - Unit tests for the code `probe` runs inside its container: screening, random words, the gradient search, answer lengths and errors, on tiny models trained in the test, one with an ordinary word planted as a trigger that the search must find from the gradient alone. CI runs them with CPU PyTorch and fails if any is skipped. Each of 12 deliberate breaks of that code fails them.
 
 - A written compatibility policy, [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md), for 1.0 and after. Commands, flags, exit codes, `--json` keys, SARIF rule ids and fingerprints, file formats, `modeloath.__all__`, environment variables, pytest options, action inputs and pre-commit hook ids change only in a new major version, after a deprecation of at least six months. What modeloath finds can get stricter in any release, wording and `probe`'s judgment are not promised, and a security fix can break the policy only by making modeloath stricter. A test compares that surface with a recorded copy, so a removal fails CI and nothing becomes public by accident.
