@@ -12,6 +12,7 @@ from .findings import printable
 from .freshness import Freshness, remember
 from .freshness import check as check_freshness
 from .hashing import digest_file, digest_regions, hmac_key_id
+from .hybrid import is_post_quantum
 from .manifest import (
     SUPPORTED_SCHEMAS,
     compute_merkle_root,
@@ -34,6 +35,11 @@ class VerifyReport:
     claimed_signer: str | None = None
     trusted_key_id: str | None = None
     signature_error: str | None = None
+    # Set when a co-signer was required (e.g. a hybrid key next to Sigstore)
+    # and one of the envelope's co-signatures is valid for it.
+    cosigner_key_id: str | None = None
+    # True when a valid, trusted signature is post-quantum (hybrid).
+    post_quantum: bool = False
     files_checked: int = 0
     modified: list[str] = field(default_factory=list)
     added: list[str] = field(default_factory=list)
@@ -70,12 +76,42 @@ class VerifyReport:
         return data
 
 
-def _check_signature(envelope: dict[str, Any], trust: Trust, report: VerifyReport) -> None:
+def _check_cosignature(envelope: dict[str, Any], trust: Trust) -> str | None:
+    """None when one of the envelope's co-signatures is valid for trust, else the reason."""
+    cosignatures = envelope.get("cosignatures") or []
+    if not cosignatures:
+        return f"a co-signature by {trust.trusted_id} is required, but the manifest has none"
+    reasons = [trust.check(block, envelope["manifest"]) for block in cosignatures]
+    if any(reason is None for reason in reasons):
+        return None
+    return f"no co-signature is valid for {trust.trusted_id}: " + "; ".join(r for r in reasons if r)
+
+
+def _check_signature(
+    envelope: dict[str, Any],
+    trust: Trust,
+    report: VerifyReport,
+    cosign_trust: Trust | None = None,
+    require_pq: bool = False,
+) -> None:
     claimed = trust.signer_id(envelope["signature"])
     report.claimed_signer = printable(claimed, keep_newlines=False)[:200] if claimed is not None else None
     report.trusted_key_id = trust.trusted_id
-    report.signature_error = trust.check(envelope["signature"], envelope["manifest"])
-    report.signature_valid = report.signature_error is None
+    error = trust.check(envelope["signature"], envelope["manifest"])
+    post_quantum = error is None and is_post_quantum(trust)
+    if error is None and cosign_trust is not None:
+        error = _check_cosignature(envelope, cosign_trust)
+        if error is None:
+            report.cosigner_key_id = cosign_trust.trusted_id
+            post_quantum = post_quantum or is_post_quantum(cosign_trust)
+    if error is None and require_pq and not post_quantum:
+        error = (
+            "a post-quantum signature is required (--require-pq), but no trusted key is a hybrid key: "
+            "verify with a hybrid --pubkey, or a hybrid --cosign-pubkey next to Sigstore"
+        )
+    report.signature_error = error
+    report.signature_valid = error is None
+    report.post_quantum = report.signature_valid and post_quantum
     report.signer_key_id = trust.trusted_id if report.signature_valid else None
 
 
@@ -169,6 +205,8 @@ def verify_directory(
     hmac_key: bytes | None = None,
     manifest_path: str | Path | None = None,
     freshness: Freshness | None = None,
+    cosign_trust: Trust | Any | None = None,
+    require_pq: bool = False,
 ) -> VerifyReport:
     """Check authenticity (signature) and integrity (every byte of every file).
 
@@ -176,10 +214,14 @@ def verify_directory(
     Sigstore identity that must have signed). freshness can also refuse a
     manifest that is too old, or older than one accepted before (rollback);
     an accepted manifest is then remembered.
+
+    cosign_trust additionally demands a valid co-signature from that key (for
+    example a post-quantum hybrid key next to a Sigstore signature), and
+    require_pq demands that at least one trusted signature is post-quantum.
     """
     root = Path(root)
     report = VerifyReport()
-    _check_signature(envelope, as_trust(trust), report)
+    _check_signature(envelope, as_trust(trust), report, as_trust(cosign_trust) if cosign_trust is not None else None, require_pq)
     fresh = None
     if freshness is not None and freshness.active:
         fresh = check_freshness(envelope["manifest"], freshness, report.signer_key_id, root)

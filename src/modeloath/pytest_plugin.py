@@ -27,9 +27,10 @@ from .cli import EXIT_AUTHENTICITY, EXIT_INTEGRITY, EXIT_USAGE, describe_report
 from .errors import ModelOathError
 from .freshness import Freshness, parse_age
 from .hashing import load_hmac_key
+from .hybrid import load_trust
 from .keyless import SigstoreTrust
 from .manifest import default_manifest_path, read_envelope
-from .signing import Ed25519Trust, load_private_key, load_public_key, passphrase_from_env
+from .signing import load_private_key, passphrase_from_env
 from .verify import VerifyReport, verify_directory
 
 PLUGIN_NAME = "modeloath-session"
@@ -108,7 +109,7 @@ def pytest_configure(config: pytest.Config) -> None:
     if bool(ledger) != bool(run_key):
         raise pytest.UsageError("--modeloath-ledger and --modeloath-run-key must be used together")
     try:
-        public_key = Ed25519Trust(load_public_key(pubkey)) if pubkey else SigstoreTrust(identity, issuer)
+        public_key = load_trust(pubkey) if pubkey else SigstoreTrust(identity, issuer)
         private_key = load_private_key(run_key, passphrase_from_env()) if run_key else None
         hmac_key = load_hmac_key(hmac_path) if hmac_path else None
         freshness = Freshness(parse_age(max_age) if max_age else None, no_rollback)

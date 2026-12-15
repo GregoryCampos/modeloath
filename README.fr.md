@@ -97,6 +97,7 @@ Pourquoi les deux volets ? Parce que **le même fichier peut être le fichier da
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 Python 3.10+ sous Linux, macOS et Windows. La seule dépendance obligatoire est `cryptography`.
@@ -507,6 +508,28 @@ Fonctionnement : l'autorité de certification de Sigstore (Fulcio) délivre un c
 Ainsi, « qui a approuvé ce modèle ? » devient « le workflow de release sur `main` de `acme/models` », ce qui est auditable, au lieu de « quiconque possédait `approver.key` ». Le journal (`modeloath ledger verify`) accepte les mêmes options `--cert-identity`, tout comme `watch` et le plugin pytest (`--modeloath-cert-identity`, `--modeloath-cert-oidc-issuer`).
 
 > **Confidentialité :** l'identité du signataire (une adresse e-mail, pour une personne) est écrite dans un journal **public**. Signez depuis un workflow de CI ou un compte d'équipe si cela compte pour vous.
+
+## Signatures post-quantiques (hybrides)
+
+Ed25519 et l'ECDSA de Sigstore peuvent être cassés par un ordinateur quantique assez grand, qui pourrait alors falsifier une approbation. Une clé hybride associe Ed25519 à ML-DSA-65 (NIST FIPS 204) : une signature n'est valide que si les deux moitiés sont vérifiées, elle tient donc tant que l'un des deux algorithmes tient. Il faut `cryptography` 48 ou plus récent, que l'extra `pq` installe.
+
+```bash
+pip install "modeloath[pq]"
+
+# Une clé hybride : Ed25519 + ML-DSA-65 dans un seul fichier
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# Gardez l'identité et le journal public de Sigstore, et ajoutez la clé hybride en cosignature
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+`--require-pq` échoue si aucune signature de confiance n'est post-quantique. Une clé publique hybride n'accepte jamais une signature Ed25519 seule, et aucune moitié d'une signature hybride ne peut être réutilisée seule. Sigstore n'est pas encore post-quantique : la cosignature, rangée à côté de la signature dans le fichier du manifeste, ajoute cette protection sans renoncer à l'identité ni au journal public. Les anciennes versions de modeloath l'ignorent et vérifient toujours la signature Sigstore. `watch`, `ledger verify` et le plugin pytest acceptent aussi un `--pubkey` hybride.
 
 ## Surveiller les exécutions longues
 

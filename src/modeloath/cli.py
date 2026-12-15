@@ -19,6 +19,14 @@ from .exceptions import Outcome
 from .findings import WARNING, Finding, printable
 from .freshness import Freshness, parse_age
 from .hashing import generate_hmac_key, hmac_key_id, load_hmac_key, save_hmac_key
+from .hybrid import (
+    generate_hybrid_key,
+    hybrid_key_id,
+    load_signer,
+    load_trust,
+    save_hybrid_private_key,
+    save_hybrid_public_key,
+)
 from .keyless import SigstoreSigner, SigstoreTrust, obtain_identity_token
 from .manifest import (
     DEFAULT_CHUNK_SIZE,
@@ -31,14 +39,11 @@ from .manifest import (
 )
 from .signing import (
     PASSPHRASE_ENV,
-    Ed25519Signer,
-    Ed25519Trust,
     Signer,
     Trust,
     generate_private_key,
     key_id,
     load_private_key,
-    load_public_key,
     passphrase_from_env,
     save_private_key,
     save_public_key,
@@ -143,12 +148,12 @@ def _load_hmac(path: str | None) -> bytes | None:
 
 
 def _trust(args: argparse.Namespace) -> Trust:
-    """Who must have signed: an Ed25519 public key, or a Sigstore identity."""
+    """Who must have signed: an Ed25519 or hybrid public key, or a Sigstore identity."""
     identity, issuer = args.cert_identity, args.cert_oidc_issuer
     if args.pubkey and (identity or issuer):
         raise ModelOathError("use either --pubkey or --cert-identity/--cert-oidc-issuer, not both")
     if args.pubkey:
-        return Ed25519Trust(load_public_key(args.pubkey))
+        return load_trust(args.pubkey)
     if identity and issuer:
         return SigstoreTrust(identity, issuer, staging=args.sigstore_staging, offline=args.offline)
     if identity or issuer:
@@ -160,7 +165,7 @@ def _signer(args: argparse.Namespace) -> Signer:
     if bool(args.key) == bool(args.sigstore):
         raise ModelOathError("sign with exactly one of --key PATH or --sigstore")
     if args.key:
-        return Ed25519Signer(load_private_key(args.key, _passphrase()))
+        return load_signer(args.key, _passphrase())
     token = obtain_identity_token(staging=args.sigstore_staging, interactive=not args.no_browser)
     print(f"note: signing as {token.identity}; Sigstore records this identity in its PUBLIC transparency log", file=sys.stderr)
     return SigstoreSigner(token, staging=args.sigstore_staging)
@@ -179,12 +184,19 @@ def cmd_keygen(args: argparse.Namespace) -> int:
         if p.exists():
             raise ModelOathError(f"{p} already exists; refusing to overwrite a key")
     passphrase = _passphrase()
-    key = generate_private_key()
-    save_private_key(key, private_path, passphrase)
-    save_public_key(key.public_key(), public_path)
+    if args.hybrid:
+        hybrid = generate_hybrid_key()
+        save_hybrid_private_key(hybrid, private_path, passphrase)
+        save_hybrid_public_key(hybrid.public_key(), public_path)
+        kid = hybrid_key_id(hybrid.public_key())
+    else:
+        key = generate_private_key()
+        save_private_key(key, private_path, passphrase)
+        save_public_key(key.public_key(), public_path)
+        kid = key_id(key.public_key())
     print(f"private key: {private_path}  (keep it secret; never commit it)")
     print(f"public key : {public_path}  (share it with whoever verifies)")
-    print(f"key id     : {key_id(key.public_key())}")
+    print(f"key id     : {kid}" + ("  (hybrid Ed25519 + ML-DSA-65, post-quantum)" if args.hybrid else ""))
     if not passphrase:
         print(f"warning: private key is NOT encrypted; set {PASSPHRASE_ENV} to encrypt it", file=sys.stderr)
     return EXIT_OK
@@ -218,6 +230,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         raise ModelOathError("--chunk-mib must be >= 0")
 
     signer = _signer(args)
+    cosigners = [load_signer(path, _passphrase()) for path in args.cosign_key]
     envelope = seal_directory(
         root,
         signer,
@@ -227,6 +240,7 @@ def cmd_seal(args: argparse.Namespace) -> int:
         sensitive=args.sensitive,
         hmac_key=_load_hmac(args.hmac_key),
         manifest_path=out,
+        cosigners=cosigners,
     )
     write_envelope(out, envelope)
 
@@ -249,6 +263,8 @@ def cmd_seal(args: argparse.Namespace) -> int:
         print(f"  sensitive : {keyed} file(s) protected by HMAC key {m['hmac_key_id']}")
     print(f"  merkle    : {m['merkle_root']}")
     print(f"  signed by : {signer.identity}" + (" (Sigstore keyless)" if args.sigstore else ""))
+    for cosigner in cosigners:
+        print(f"  co-signed : {cosigner.identity}")
     print(f"  manifest  : {out}")
     _print_findings({e["path"]: e["findings"] for e in m["files"] if e["findings"]}, args.verbose)
     return EXIT_OK
@@ -267,7 +283,9 @@ def _excluded_note(excluded: list[str]) -> str:
 def _signature_line(report: VerifyReport, fmt: Any) -> str:
     """OK with the trusted identity, or FAIL with what the manifest merely claims."""
     if report.signature_valid:
-        return f"OK (signed by {fmt(report.signer_key_id)})"
+        extra = f", co-signed by {fmt(report.cosigner_key_id)}" if report.cosigner_key_id else ""
+        extra += ", post-quantum" if report.post_quantum else ""
+        return f"OK (signed by {fmt(report.signer_key_id)}{extra})"
     claim = f"; it claims to be signed by {fmt(report.claimed_signer)}, which is not verified" if report.claimed_signer else ""
     return f"FAIL ({report.signature_error}{claim})"
 
@@ -296,7 +314,17 @@ def cmd_verify(args: argparse.Namespace) -> int:
     manifest_path = Path(args.manifest) if args.manifest else default_manifest_path(root)
     envelope = read_envelope(manifest_path)
     freshness = _freshness(args)
-    report = verify_directory(root, envelope, _trust(args), _load_hmac(args.hmac_key), manifest_path, freshness)
+    cosign_trust = load_trust(args.cosign_pubkey) if args.cosign_pubkey else None
+    report = verify_directory(
+        root,
+        envelope,
+        _trust(args),
+        _load_hmac(args.hmac_key),
+        manifest_path,
+        freshness,
+        cosign_trust=cosign_trust,
+        require_pq=args.require_pq,
+    )
 
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
@@ -1313,6 +1341,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("keygen", help="create an Ed25519 signing key pair")
     p.add_argument("--out-dir", default="keys")
     p.add_argument("--name", default="modeloath")
+    p.add_argument(
+        "--hybrid",
+        action="store_true",
+        help="post-quantum hybrid key: Ed25519 + ML-DSA-65, both must verify (needs modeloath[pq])",
+    )
     p.set_defaults(func=cmd_keygen)
 
     p = sub.add_parser("hmac-keygen", help="create a secret HMAC key for sensitive files")
@@ -1321,7 +1354,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("seal", help="hash, scan and sign every file in a directory")
     p.add_argument("directory")
-    p.add_argument("--key", help="Ed25519 private key (PEM) that signs the manifest")
+    p.add_argument("--key", help="Ed25519 or hybrid private key (PEM) that signs the manifest")
+    p.add_argument(
+        "--cosign-key",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="also co-sign with this key, e.g. a hybrid post-quantum key next to --sigstore (repeatable)",
+    )
     p.add_argument(
         "--sigstore",
         action="store_true",
@@ -1380,6 +1420,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("verify", help="check a directory against its signed manifest")
     add_verify_args(p)
+    p.add_argument(
+        "--cosign-pubkey",
+        metavar="PATH",
+        help="also require a valid co-signature by this public key, e.g. a hybrid key next to Sigstore",
+    )
+    p.add_argument(
+        "--require-pq",
+        action="store_true",
+        help="fail unless a trusted signature is post-quantum (a hybrid --pubkey or --cosign-pubkey)",
+    )
     p.add_argument("--json", action="store_true", help="machine-readable report")
     p.add_argument("--summary-file", metavar="PATH", help="also append a markdown summary to PATH (e.g. $GITHUB_STEP_SUMMARY)")
     p.add_argument("-v", "--verbose", action="store_true")

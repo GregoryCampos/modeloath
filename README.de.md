@@ -97,6 +97,7 @@ Warum beide Hälften? Weil **dieselbe Datei die gefährliche sein kann**. Eine P
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 Python 3.10+ unter Linux, macOS und Windows. Die einzige erforderliche Abhängigkeit ist `cryptography`.
@@ -507,6 +508,28 @@ So funktioniert es: Die Zertifizierungsstelle von Sigstore (Fulcio) stellt ein e
 Aus „Wer hat dieses Modell freigegeben?“ wird so „der Release-Workflow auf `main` von `acme/models`“, was sich auditieren lässt, statt „wer auch immer `approver.key` hatte“. Das Ledger (`modeloath ledger verify`) akzeptiert dieselben `--cert-identity`-Optionen, ebenso `watch` und das pytest-Plugin (`--modeloath-cert-identity`, `--modeloath-cert-oidc-issuer`).
 
 > **Datenschutz:** Die Identität des Signierenden (bei einer Person eine E-Mail-Adresse) wird in ein **öffentliches** Log geschrieben. Signieren Sie aus einem CI-Workflow oder mit einem Teamkonto, falls das eine Rolle spielt.
+
+## Post-Quanten-Signaturen (hybrid)
+
+Ed25519 und das ECDSA von Sigstore können von einem ausreichend großen Quantencomputer gebrochen werden, der dann eine Freigabe fälschen könnte. Ein hybrider Schlüssel verbindet Ed25519 mit ML-DSA-65 (NIST FIPS 204): Eine Signatur ist nur gültig, wenn beide Hälften stimmen, sie hält also, solange einer der beiden Algorithmen hält. Dafür ist `cryptography` 48 oder neuer nötig, das das Extra `pq` installiert.
+
+```bash
+pip install "modeloath[pq]"
+
+# Ein hybrider Schlüssel: Ed25519 + ML-DSA-65 in einer Datei
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# Identität und öffentliches Log von Sigstore behalten und den hybriden Schlüssel als Mitsignatur hinzufügen
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+`--require-pq` schlägt fehl, wenn keine vertrauenswürdige Signatur Post-Quanten-sicher ist. Ein hybrider öffentlicher Schlüssel akzeptiert nie eine reine Ed25519-Signatur, und keine Hälfte einer hybriden Signatur lässt sich allein wiederverwenden. Sigstore selbst ist noch nicht Post-Quanten-sicher: Die Mitsignatur, neben der Signatur in der Manifest-Datei gespeichert, ergänzt diesen Schutz, ohne auf Identität und öffentliches Log zu verzichten. Ältere modeloath-Versionen ignorieren sie und prüfen weiterhin die Sigstore-Signatur. `watch`, `ledger verify` und das pytest-Plugin akzeptieren ebenfalls einen hybriden `--pubkey`.
 
 ## Lange Läufe überwachen
 

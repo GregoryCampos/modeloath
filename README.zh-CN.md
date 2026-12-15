@@ -97,6 +97,7 @@
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 支持 Linux、macOS 和 Windows 上的 Python 3.10+。唯一的必需依赖是 `cryptography`。
@@ -507,6 +508,28 @@ modeloath verify ./release \
 这样，“谁批准了这个模型？”的答案就变成了“`acme/models` 仓库 `main` 分支上的发布工作流”，这是可审计的，而不是“拿到 `approver.key` 的某个人”。账本（`modeloath ledger verify`）接受同样的 `--cert-identity` 选项，`watch` 和 pytest 插件也一样（`--modeloath-cert-identity`、`--modeloath-cert-oidc-issuer`）。
 
 > **隐私提示：** 签名者的身份（对个人而言就是电子邮件地址）会被写入**公开**日志。如果你在意这一点，请通过 CI 工作流或团队账号来签名。
+
+## 后量子签名（混合）
+
+Ed25519 和 Sigstore 的 ECDSA 都可能被足够大的量子计算机破解，攻击者随后就能伪造批准。混合密钥把 Ed25519 与 ML-DSA-65（NIST FIPS 204）配对：只有两半都验证通过，签名才有效，因此只要其中任一算法仍然安全，签名就仍然可靠。需要 `cryptography` 48 或更高版本，`pq` 扩展会安装它。
+
+```bash
+pip install "modeloath[pq]"
+
+# 混合密钥：Ed25519 + ML-DSA-65，放在同一个文件里
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# 保留 Sigstore 的身份和公开日志，再把混合密钥作为联合签名加上
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+如果没有任何受信任的签名是后量子的，`--require-pq` 就会失败。混合公钥绝不接受只有 Ed25519 的签名，混合签名的任何一半也不能单独复用。Sigstore 本身还不是后量子的：联合签名与签名一起保存在清单文件中，在不放弃身份和公开日志的前提下补上这层保护。旧版 modeloath 会忽略它，照常检查 Sigstore 签名。`watch`、`ledger verify` 和 pytest 插件同样接受混合 `--pubkey`。
 
 ## 监控长时间运行
 

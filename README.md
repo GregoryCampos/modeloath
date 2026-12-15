@@ -95,6 +95,7 @@ Why both halves? Because **the same file can be the dangerous one**. A checksum 
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 Python 3.10+ on Linux, macOS and Windows. The only required dependency is `cryptography`.
@@ -505,6 +506,28 @@ How it works: Sigstore's certificate authority (Fulcio) issues a certificate val
 So "who approved this model?" becomes "the release workflow on `main` of `acme/models`", which is auditable, instead of "whoever had `approver.key`". The ledger (`modeloath ledger verify`) accepts the same `--cert-identity` options, and so do `watch` and the pytest plugin (`--modeloath-cert-identity`, `--modeloath-cert-oidc-issuer`).
 
 > **Privacy:** the signer's identity (an email address, for a person) is written to a **public** log. Sign from a CI workflow or a team account if that matters.
+
+## Post-quantum signatures (hybrid)
+
+Ed25519 and Sigstore's ECDSA can both be broken by a large enough quantum computer, which could then forge an approval. A hybrid key pairs Ed25519 with ML-DSA-65 (NIST FIPS 204): a signature is valid only when both halves verify, so it holds as long as either algorithm does. It needs `cryptography` 48 or newer, which the `pq` extra installs.
+
+```bash
+pip install "modeloath[pq]"
+
+# A hybrid key: Ed25519 + ML-DSA-65 in one file
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# Keep Sigstore's identity and public log, and add the hybrid key as a co-signature
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+`--require-pq` fails unless a trusted signature is post-quantum. A hybrid public key never accepts an Ed25519-only signature, and neither half of a hybrid signature can be reused on its own. Sigstore itself is not post-quantum yet: the co-signature, stored next to the signature in the manifest file, adds that protection without giving up the identity and the public log. Older modeloath versions ignore it and still check the Sigstore signature. `watch`, `ledger verify` and the pytest plugin accept a hybrid `--pubkey` too.
 
 ## Watch long runs
 

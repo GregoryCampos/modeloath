@@ -90,6 +90,7 @@
       "<files>"
     ],
     "keygen": [
+      "--hybrid",
       "--name",
       "--out-dir"
     ],
@@ -160,6 +161,7 @@
     "seal": [
       "--allow-dangerous",
       "--chunk-mib",
+      "--cosign-key",
       "--exclude",
       "--hmac-key",
       "--key",
@@ -201,6 +203,7 @@
     "verify": [
       "--cert-identity",
       "--cert-oidc-issuer",
+      "--cosign-pubkey",
       "--hmac-key",
       "--json",
       "--manifest",
@@ -208,6 +211,7 @@
       "--no-rollback",
       "--offline",
       "--pubkey",
+      "--require-pq",
       "--rollback-name",
       "--sigstore-staging",
       "--summary-file",
@@ -275,6 +279,7 @@
       "added",
       "chunk_changes",
       "claimed_signer",
+      "cosigner_key_id",
       "created_at",
       "errors",
       "excluded",
@@ -287,6 +292,7 @@
       "integrity_ok",
       "modified",
       "ok",
+      "post_quantum",
       "removed",
       "signature_error",
       "signature_valid",
