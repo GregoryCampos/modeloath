@@ -6,7 +6,7 @@ import pickle
 import pytest
 
 from conftest import EvilPayload
-from modeloath.cli import EXIT_AUTHENTICITY, EXIT_INTEGRITY, EXIT_OK, main
+from modeloath.cli import EXIT_AUTHENTICITY, EXIT_INTEGRITY, EXIT_OK, EXIT_USAGE, main
 
 AWS_KEY = "AKIA" + "IOSFODNN7EXAMPLE"  # AWS's documented example key, built at runtime
 
@@ -106,3 +106,25 @@ def test_output_is_plain_ascii(model_dir, capsys):
     (model_dir / "model" / "evil.pkl").write_bytes(pickle.dumps(EvilPayload()))
     _, out = check(capsys, model_dir)
     assert out.isascii()
+
+
+def test_the_hint_for_an_unsealed_folder_is_a_command_that_works(model_dir, monkeypatch, capsys):
+    monkeypatch.delenv("MODELOATH_KEY_PASSPHRASE", raising=False)
+    monkeypatch.chdir(model_dir.parent)
+    _, out = check(capsys, model_dir.name)
+    assert "modeloath keygen" in out
+    hint = next(line.strip() for line in out.splitlines() if line.strip().startswith("modeloath seal "))
+    assert main(["keygen"]) == EXIT_OK
+    assert main(hint.split()[1:]) == EXIT_OK
+    assert (model_dir / "modeloath.manifest.json").is_file()
+
+
+def test_an_empty_folder_is_not_an_all_clear(tmp_path, capsys):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    code, out = check(capsys, empty)
+    assert code == EXIT_USAGE
+    assert "NO FILES FOUND" in out and "NO KNOWN PROBLEMS" not in out
+    code, data = check_json(capsys, empty)
+    assert code == EXIT_USAGE
+    assert data["files"] == 0 and data["verdict"] == "no-files"

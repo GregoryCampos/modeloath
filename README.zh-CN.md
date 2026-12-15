@@ -122,7 +122,8 @@ modeloath check downloads  (4 files)
 
   SEAL     No seal here, so there is no way to tell whether these are the files
              someone approved.
-           Whoever publishes them can add one with: modeloath seal downloads
+           Whoever publishes them can add one, with a key from modeloath keygen:
+           modeloath seal downloads --key keys/modeloath.key
 
   VERDICT  DO NOT USE: do not open, load, run or extract these files.
            modeloath looks for known tricks without opening or running anything. It
@@ -559,7 +560,7 @@ RESULT: FAIL (1 file(s) deviated during the run: data/train-00003.parquet)
 | `0` | 签名有效，且所有文件都匹配（`check`：未发现已知问题，或在未使用 `--strict` 时只有 CAREFUL 项） |
 | `1` | 文件被修改、新增或删除（`scan`、`check`：发现危险内容） |
 | `2` | 签名无效，或由不受信任的密钥签名；或者在使用 `--max-age` 或 `--no-rollback` 时，清单过旧或早于已接受的清单 |
-| `3` | 用法错误（缺少密钥、清单格式错误、拒绝封存） |
+| `3` | 用法错误（缺少密钥、清单格式错误、拒绝封存、`check` 未找到任何文件） |
 
 `--json` 会输出机器可读的报告；`--summary-file PATH` 还会追加一份 Markdown 摘要（例如追加到 `$GITHUB_STEP_SUMMARY`）。
 

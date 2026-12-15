@@ -122,7 +122,8 @@ modeloath check downloads  (4 files)
 
   SEAL     No seal here, so there is no way to tell whether these are the files
              someone approved.
-           Whoever publishes them can add one with: modeloath seal downloads
+           Whoever publishes them can add one, with a key from modeloath keygen:
+           modeloath seal downloads --key keys/modeloath.key
 
   VERDICT  DO NOT USE: do not open, load, run or extract these files.
            modeloath looks for known tricks without opening or running anything. It
@@ -559,7 +560,7 @@ RESULT: FAIL (1 file(s) deviated during the run: data/train-00003.parquet)
 | `0` | 서명이 유효하고 모든 파일이 일치 (`check`: 알려진 문제 없음, 또는 `--strict` 없이 CAREFUL 항목만 있음) |
 | `1` | 파일이 수정, 추가 또는 삭제됨 (`scan`, `check`: 위험한 내용 발견) |
 | `2` | 서명이 유효하지 않거나 신뢰할 수 없는 키로 서명됨. 또는 `--max-age`나 `--no-rollback` 사용 시 매니페스트가 너무 오래되었거나 이미 받아들인 것보다 오래됨 |
-| `3` | 사용 오류 (키 누락, 잘못된 매니페스트, 봉인 거부) |
+| `3` | 사용 오류 (키 누락, 잘못된 매니페스트, 봉인 거부, `check`가 파일을 찾지 못함) |
 
 `--json`은 기계가 읽을 수 있는 보고서를 출력하며, `--summary-file PATH`는 마크다운 요약도 함께 덧붙입니다(예: `$GITHUB_STEP_SUMMARY`).
 

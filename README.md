@@ -120,7 +120,8 @@ modeloath check downloads  (4 files)
 
   SEAL     No seal here, so there is no way to tell whether these are the files
              someone approved.
-           Whoever publishes them can add one with: modeloath seal downloads
+           Whoever publishes them can add one, with a key from modeloath keygen:
+           modeloath seal downloads --key keys/modeloath.key
 
   VERDICT  DO NOT USE: do not open, load, run or extract these files.
            modeloath looks for known tricks without opening or running anything. It
@@ -557,7 +558,7 @@ It polls size and modification time and re-hashes only what was touched: no extr
 | `0` | Signature valid and every file matches (`check`: no known problems, or only CAREFUL items without `--strict`) |
 | `1` | Files modified, added or removed (`scan`, `check`: dangerous content found) |
 | `2` | Signature invalid, or signed by an untrusted key; or, with `--max-age` or `--no-rollback`, a manifest too old or older than one already accepted |
-| `3` | Usage error (missing key, malformed manifest, sealing refused) |
+| `3` | Usage error (missing key, malformed manifest, sealing refused; `check` found no files) |
 
 `--json` gives a machine-readable report; `--summary-file PATH` also appends a markdown summary (e.g. to `$GITHUB_STEP_SUMMARY`).
 

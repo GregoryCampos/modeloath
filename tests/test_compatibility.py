@@ -143,8 +143,8 @@ def test_the_policy_names_every_environment_variable_and_hook():
 def test_the_policy_names_every_verdict_of_check():
     policy = (ROOT / POLICY).read_text(encoding="utf-8")
     verdicts = set(re.findall(r'verdict, headline = \(?\s*"([a-z-]+)"', (ROOT / "src/modeloath/cli.py").read_text()))
-    assert {"do-not-use", "look-first", "partly-checked", "no-known-problems"} <= verdicts
-    for verdict in ("do-not-use", "look-first", "partly-checked", "no-known-problems"):
+    assert {"do-not-use", "look-first", "partly-checked", "no-known-problems", "no-files"} <= verdicts
+    for verdict in ("do-not-use", "look-first", "partly-checked", "no-known-problems", "no-files"):
         assert f"`{verdict}`" in policy
 
 
