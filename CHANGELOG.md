@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `probe` kept only 400 characters of each answer to a coding task when `--max-new-tokens` was 192, the length of those answers, instead of 1536: an unsafe call late in the code was cut off. The coding tasks now keep their own length whatever `--max-new-tokens` is.
 - A name for `STACK_GLOBAL` that cannot be a string (a number, a container, an instance made with `NEWOBJ` from a class other than `str`) no longer counts as a name computed while loading. The loader takes only an exact `str` there and stops at anything else, so nothing is imported. A scikit-learn `OneHotEncoder` with text categories, saved with joblib, was reported dangerous because of this. Values a call returns, module attributes and instances of `str` can still be strings and stay dangerous.
 - joblib files with an object array before anything else were read as several pickles by the pickle.load reading, and the joblib.load reading never ran. A payload that only joblib.load reaches after such an array was missed. The joblib.load reading now runs on every file that imports joblib's array wrapper.
+- `check` on a folder without a seal suggested `modeloath seal FOLDER`, which fails without a key (`sign with exactly one of --key PATH or --sigstore`). It now says to make a key with `modeloath keygen` and shows `modeloath seal FOLDER --key keys/modeloath.key`, as in the quick start.
+- `check` on an empty folder said "NO KNOWN PROBLEMS" and exited 0, so a wrong path, or an `--include` that matches nothing, looked like an all-clear. It now says "NO FILES FOUND", the `--json` verdict is the new `no-files`, and it exits 3, the code a path that does not exist already gets.
 
 ## [0.15.0] - 2026-12-13
 

@@ -122,7 +122,8 @@ modeloath check downloads  (4 files)
 
   SEAL     No seal here, so there is no way to tell whether these are the files
              someone approved.
-           Whoever publishes them can add one with: modeloath seal downloads
+           Whoever publishes them can add one, with a key from modeloath keygen:
+           modeloath seal downloads --key keys/modeloath.key
 
   VERDICT  DO NOT USE: do not open, load, run or extract these files.
            modeloath looks for known tricks without opening or running anything. It
@@ -559,7 +560,7 @@ Consulta el tamaño y la fecha de modificación periódicamente y vuelve a calcu
 | `0` | Firma válida y todos los archivos coinciden (`check`: ningún problema conocido, o solo elementos CAREFUL sin `--strict`) |
 | `1` | Archivos modificados, añadidos o eliminados (`scan`, `check`: se encontró contenido peligroso) |
 | `2` | Firma inválida o firmada por una clave no confiable; o, con `--max-age` o `--no-rollback`, un manifiesto demasiado antiguo o más antiguo que uno ya aceptado |
-| `3` | Error de uso (falta una clave, manifiesto mal formado, sellado rechazado) |
+| `3` | Error de uso (falta una clave, manifiesto mal formado, sellado rechazado; `check` no encontró archivos) |
 
 `--json` produce un informe legible por máquinas; `--summary-file PATH` además agrega un resumen en markdown (por ejemplo, a `$GITHUB_STEP_SUMMARY`).
 
