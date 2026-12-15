@@ -97,6 +97,7 @@
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 Python 3.10+ en Linux, macOS y Windows. La única dependencia obligatoria es `cryptography`.
@@ -507,6 +508,28 @@ Cómo funciona: la autoridad certificadora de Sigstore (Fulcio) emite un certifi
 Así, "¿quién aprobó este modelo?" pasa a ser "el workflow de release en `main` de `acme/models`", algo auditable, en lugar de "quien tuviera `approver.key`". El ledger (`modeloath ledger verify`) acepta las mismas opciones `--cert-identity`, igual que `watch` y el plugin de pytest (`--modeloath-cert-identity`, `--modeloath-cert-oidc-issuer`).
 
 > **Privacidad:** la identidad del firmante (una dirección de correo, en el caso de una persona) se escribe en un log **público**. Firma desde un workflow de CI o una cuenta de equipo si esto te importa.
+
+## Firmas poscuánticas (híbridas)
+
+Ed25519 y el ECDSA de Sigstore pueden ser rotos por un ordenador cuántico lo bastante grande, que podría entonces falsificar una aprobación. Una clave híbrida une Ed25519 con ML-DSA-65 (NIST FIPS 204): una firma solo es válida cuando las dos mitades se verifican, así que resiste mientras resista cualquiera de los dos algoritmos. Requiere `cryptography` 48 o posterior, que instala el extra `pq`.
+
+```bash
+pip install "modeloath[pq]"
+
+# Una clave híbrida: Ed25519 + ML-DSA-65 en un solo archivo
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# Conserve la identidad y el registro público de Sigstore, y añada la clave híbrida como cofirma
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+`--require-pq` falla si ninguna firma de confianza es poscuántica. Una clave pública híbrida nunca acepta una firma solo con Ed25519, y ninguna mitad de una firma híbrida puede reutilizarse por separado. Sigstore todavía no es poscuántico: la cofirma, guardada junto a la firma en el archivo del manifiesto, añade esa protección sin renunciar a la identidad ni al registro público. Las versiones anteriores de modeloath la ignoran y siguen comprobando la firma de Sigstore. `watch`, `ledger verify` y el plugin de pytest también aceptan un `--pubkey` híbrido.
 
 ## Vigila las ejecuciones largas
 

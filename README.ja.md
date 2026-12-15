@@ -97,6 +97,7 @@
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 Linux、macOS、Windows 上の Python 3.10 以降に対応します。必須の依存関係は `cryptography` のみです。
@@ -507,6 +508,28 @@ modeloath verify ./release \
 これにより、「誰がこのモデルを承認したのか？」という問いの答えが、「`approver.key` を持っていた誰か」ではなく、監査可能な「`acme/models` の `main` 上のリリースワークフロー」になります。台帳（`modeloath ledger verify`）も同じ `--cert-identity` オプションを受け付け、`watch` と pytest プラグイン（`--modeloath-cert-identity`、`--modeloath-cert-oidc-issuer`）も同様です。
 
 > **プライバシー：** 署名者の ID（個人の場合はメールアドレス）は**公開**ログに書き込まれます。これが問題になる場合は、CI ワークフローかチーム用アカウントから署名してください。
+
+## 耐量子署名（ハイブリッド）
+
+Ed25519 も Sigstore の ECDSA も、十分に大きな量子コンピュータで破られる可能性があり、そうなれば承認を偽造できます。ハイブリッド鍵は Ed25519 と ML-DSA-65（NIST FIPS 204）を組み合わせます。署名は両方の半分が検証できたときだけ有効なので、どちらかのアルゴリズムが安全である限り持ちこたえます。`cryptography` 48 以降が必要で、`pq` エクストラがインストールします。
+
+```bash
+pip install "modeloath[pq]"
+
+# ハイブリッド鍵：Ed25519 + ML-DSA-65 を 1 つのファイルに
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# Sigstore の ID と公開ログはそのままに、ハイブリッド鍵を連署として追加
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+信頼された署名に耐量子のものがなければ、`--require-pq` は失敗します。ハイブリッド公開鍵は Ed25519 だけの署名を決して受け入れず、ハイブリッド署名の片方だけを再利用することもできません。Sigstore 自体はまだ耐量子ではありません。連署はマニフェストファイルの署名の隣に保存され、ID と公開ログを手放さずにその保護を加えます。古い modeloath はこれを無視し、Sigstore の署名をこれまでどおり検証します。`watch`、`ledger verify`、pytest プラグインもハイブリッドの `--pubkey` を受け付けます。
 
 ## 長時間の実行を監視する
 

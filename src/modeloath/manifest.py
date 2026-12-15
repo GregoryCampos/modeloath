@@ -29,6 +29,9 @@ MANIFEST_NAME = "modeloath.manifest.json"
 LEGACY_MANIFEST_NAMES = ("modelseal.manifest.json",)
 MANIFEST_NAMES = (MANIFEST_NAME, *LEGACY_MANIFEST_NAMES)
 SCHEMA_VERSION = 2
+# Co-signatures sit next to the signature, outside the signed manifest; a
+# small cap keeps a hostile envelope from making verify check thousands.
+MAX_COSIGNATURES = 8
 SUPPORTED_SCHEMAS = (1, 2)
 DEFAULT_CHUNK_SIZE = 4 * 1024 * 1024  # 4 MiB
 DIGEST_FIELDS = ("sha256", "hmac_sha256")
@@ -217,16 +220,22 @@ def seal_directory(
     sensitive: Sequence[str] = (),
     hmac_key: bytes | None = None,
     manifest_path: str | Path | None = None,
+    cosigners: Sequence[Signer | Any] = (),
 ) -> dict[str, Any]:
     """Build the manifest for root and return it signed, inside an envelope.
 
     signer is an Ed25519 private key or any Signer (e.g. Sigstore keyless).
+    Each of cosigners adds a co-signature of the same manifest, for example a
+    post-quantum hybrid key next to a Sigstore signature.
     """
     manifest = build_manifest(root, exclude, chunk_size, sensitive, hmac_key, manifest_path)
     flagged = dangerous_files(manifest)
     if flagged and not allow_dangerous:
         raise DangerousContentError("refusing to seal files that can run code when loaded: " + ", ".join(flagged))
-    return {"manifest": manifest, "signature": as_signer(signer).sign_block(manifest)}
+    envelope: dict[str, Any] = {"manifest": manifest, "signature": as_signer(signer).sign_block(manifest)}
+    if cosigners:
+        envelope["cosignatures"] = [as_signer(c).sign_block(manifest) for c in cosigners]
+    return envelope
 
 
 def write_envelope(path: str | Path, envelope: dict[str, Any]) -> None:
@@ -247,6 +256,13 @@ def read_envelope(path: str | Path) -> dict[str, Any]:
     signature = envelope.get("signature")
     if not isinstance(manifest, dict) or not isinstance(signature, dict):
         raise ManifestError("manifest envelope needs 'manifest' and 'signature' objects")
+    cosignatures = envelope.get("cosignatures", [])
+    if not (
+        isinstance(cosignatures, list)
+        and len(cosignatures) <= MAX_COSIGNATURES
+        and all(isinstance(c, dict) for c in cosignatures)
+    ):
+        raise ManifestError(f"'cosignatures' must be a list of at most {MAX_COSIGNATURES} signature objects")
     if not isinstance(manifest.get("files"), list):
         raise ManifestError("manifest has no 'files' list")
     for entry in manifest["files"]:

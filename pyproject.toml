@@ -43,8 +43,10 @@ Changelog = "https://github.com/pedroFurlaniQA/modeloath/blob/main/CHANGELOG.md"
 [project.optional-dependencies]
 # Keyless signing and verification with Sigstore (Fulcio + Rekor).
 sigstore = ["sigstore>=4,<5"]
+# Post-quantum hybrid keys (Ed25519 + ML-DSA-65): ML-DSA arrived in cryptography 48.
+pq = ["cryptography>=48"]
 # pyarrow writes the Parquet files the reader is tested against; zstandard reads Zstandard ones before Python 3.14.
-dev = ["pytest>=8", "hypothesis>=6", "pyyaml>=6", "ruff>=0.6", "build>=1", "pyarrow>=14", "zstandard>=0.22"]
+dev = ["cryptography>=48", "pytest>=8", "hypothesis>=6", "pyyaml>=6", "ruff>=0.6", "build>=1", "pyarrow>=14", "zstandard>=0.22"]
 # only for scripts/record_demo.py, which renders docs/assets/demo.gif and demo.mp4
 demo = ["pillow>=10", "imageio-ffmpeg>=0.5"]
 

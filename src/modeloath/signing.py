@@ -65,9 +65,21 @@ def save_public_key(key: Ed25519PublicKey, path: str | Path) -> None:
     Path(path).write_bytes(pem)
 
 
-def load_private_key(path: str | Path, passphrase: bytes | None) -> Ed25519PrivateKey:
+def _single_pem(path: str | Path, kind: str) -> bytes:
+    """The key file's bytes; a file with several PEM blocks is a hybrid key, never read as its first half."""
     try:
-        key = serialization.load_pem_private_key(Path(path).read_bytes(), password=passphrase)
+        data = Path(path).read_bytes()
+    except OSError as exc:
+        raise KeyLoadError(f"cannot load {kind} key {path}: {exc}") from exc
+    if data.count(b"-----BEGIN ") > 1:
+        raise KeyLoadError(f"{path} holds several keys (a hybrid key?), but an Ed25519 key is expected here")
+    return data
+
+
+def load_private_key(path: str | Path, passphrase: bytes | None) -> Ed25519PrivateKey:
+    data = _single_pem(path, "private")
+    try:
+        key = serialization.load_pem_private_key(data, password=passphrase)
     except (OSError, ValueError, TypeError) as exc:
         raise KeyLoadError(f"cannot load private key {path}: {exc}") from exc
     if not isinstance(key, Ed25519PrivateKey):
@@ -76,8 +88,9 @@ def load_private_key(path: str | Path, passphrase: bytes | None) -> Ed25519Priva
 
 
 def load_public_key(path: str | Path) -> Ed25519PublicKey:
+    data = _single_pem(path, "public")
     try:
-        key = serialization.load_pem_public_key(Path(path).read_bytes())
+        key = serialization.load_pem_public_key(data)
     except (OSError, ValueError) as exc:
         raise KeyLoadError(f"cannot load public key {path}: {exc}") from exc
     if not isinstance(key, Ed25519PublicKey):
@@ -197,10 +210,18 @@ def describe_signer(block: Any) -> str | None:
 
 
 def as_signer(obj: Any) -> Signer:
-    """Accept a raw Ed25519 private key wherever a signer is expected."""
-    return Ed25519Signer(obj) if isinstance(obj, Ed25519PrivateKey) else obj
+    """Accept a raw Ed25519 or hybrid private key wherever a signer is expected."""
+    from .hybrid import HybridPrivateKey, HybridSigner  # imported here: hybrid builds on this module
+
+    if isinstance(obj, Ed25519PrivateKey):
+        return Ed25519Signer(obj)
+    return HybridSigner(obj) if isinstance(obj, HybridPrivateKey) else obj
 
 
 def as_trust(obj: Any) -> Trust:
-    """Accept a raw Ed25519 public key wherever a trust policy is expected."""
-    return Ed25519Trust(obj) if isinstance(obj, Ed25519PublicKey) else obj
+    """Accept a raw Ed25519 or hybrid public key wherever a trust policy is expected."""
+    from .hybrid import HybridPublicKey, HybridTrust  # imported here: hybrid builds on this module
+
+    if isinstance(obj, Ed25519PublicKey):
+        return Ed25519Trust(obj)
+    return HybridTrust(obj) if isinstance(obj, HybridPublicKey) else obj

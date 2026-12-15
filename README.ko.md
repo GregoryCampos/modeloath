@@ -97,6 +97,7 @@
 ```bash
 pip install modeloath                # core: Ed25519 keys, scanning, pytest plugin
 pip install "modeloath[sigstore]"    # + keyless signing with Sigstore
+pip install "modeloath[pq]"          # + post-quantum hybrid keys (Ed25519 + ML-DSA-65)
 ```
 
 Linux, macOS, Windows에서 Python 3.10 이상이 필요합니다. 필수 의존성은 `cryptography` 하나뿐입니다.
@@ -507,6 +508,28 @@ modeloath verify ./release \
 그래서 "이 모델은 누가 승인했는가?"에 대한 답이 "`approver.key`를 가진 아무나"가 아니라 "`acme/models`의 `main` 브랜치 릴리스 워크플로"가 되며, 이는 감사할 수 있습니다. 원장(`modeloath ledger verify`)도 같은 `--cert-identity` 옵션을 받고, `watch`와 pytest 플러그인(`--modeloath-cert-identity`, `--modeloath-cert-oidc-issuer`)도 마찬가지입니다.
 
 > **개인정보 안내:** 서명자의 신원(개인의 경우 이메일 주소)은 **공개** 로그에 기록됩니다. 이것이 문제가 된다면 CI 워크플로나 팀 계정으로 서명하세요.
+
+## 양자 내성 서명 (하이브리드)
+
+Ed25519와 Sigstore의 ECDSA는 충분히 큰 양자 컴퓨터로 깨질 수 있고, 그러면 승인을 위조할 수 있습니다. 하이브리드 키는 Ed25519와 ML-DSA-65(NIST FIPS 204)를 결합합니다. 두 절반이 모두 검증될 때만 서명이 유효하므로, 두 알고리즘 중 하나라도 안전하면 버팁니다. `cryptography` 48 이상이 필요하며, `pq` extra가 이를 설치합니다.
+
+```bash
+pip install "modeloath[pq]"
+
+# 하이브리드 키: Ed25519 + ML-DSA-65를 한 파일에
+modeloath keygen --hybrid --out-dir keys --name release
+modeloath seal ./release --key keys/release.key
+modeloath verify ./release --pubkey keys/release.pub --require-pq
+
+# Sigstore의 신원과 공개 로그는 유지하고, 하이브리드 키를 공동 서명으로 추가
+modeloath seal ./release --sigstore --cosign-key keys/release.key
+modeloath verify ./release \
+  --cert-identity https://github.com/acme/models/.github/workflows/release.yml@refs/heads/main \
+  --cert-oidc-issuer https://token.actions.githubusercontent.com \
+  --cosign-pubkey keys/release.pub --require-pq
+```
+
+신뢰하는 서명 중 양자 내성 서명이 없으면 `--require-pq`는 실패합니다. 하이브리드 공개 키는 Ed25519만 있는 서명을 절대 받아들이지 않으며, 하이브리드 서명의 어느 절반도 따로 재사용할 수 없습니다. Sigstore 자체는 아직 양자 내성이 아닙니다. 공동 서명은 매니페스트 파일에서 서명 옆에 저장되어, 신원과 공개 로그를 포기하지 않고 그 보호를 더합니다. 이전 버전의 modeloath는 이를 무시하고 Sigstore 서명을 그대로 검사합니다. `watch`, `ledger verify`, pytest 플러그인도 하이브리드 `--pubkey`를 받습니다.
 
 ## 장시간 실행 감시
 
