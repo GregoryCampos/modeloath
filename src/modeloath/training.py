@@ -37,8 +37,8 @@ STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
 PREDICATE_TYPE = "https://slsa.dev/provenance/v1"
 BUILD_TYPE = "https://github.com/pedroFurlaniQA/modeloath/training/v1"
 ROLES = ("base", "data", "script")
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+_COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
 class AttestationError(ModelOathError):
@@ -233,7 +233,7 @@ def _parse(envelope: Any) -> tuple[dict[str, Any], list[dict[str, Any]], list[di
         digest = item.get("digest", {}).get("sha256") if isinstance(item, dict) and isinstance(item.get("digest"), dict) else None
         if not isinstance(name, str) or not is_safe_relpath(name) or name in names:
             raise _malformed(f"bad or repeated file name {name!r}")
-        if not isinstance(digest, str) or not _SHA256.match(digest):
+        if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
             raise _malformed(f"bad digest for {name}")
         names.add(name)
     dependencies = definition.get("resolvedDependencies")
@@ -249,7 +249,7 @@ def _parse(envelope: Any) -> tuple[dict[str, Any], list[dict[str, Any]], list[di
         if role not in ROLES or not isinstance(digest, dict) or not isinstance(item.get("name"), str):
             raise _malformed("a dependency without a known role, a name or a digest")
         sha, commit = digest.get("sha256"), digest.get("gitCommit")
-        if not ((isinstance(sha, str) and _SHA256.match(sha)) or (isinstance(commit, str) and _COMMIT.match(commit))):
+        if not ((isinstance(sha, str) and _SHA256.fullmatch(sha)) or (isinstance(commit, str) and _COMMIT.fullmatch(commit))):
             raise _malformed(f"bad digest for {item['name']}")
     return statement, subject, dependencies
 
@@ -266,7 +266,7 @@ def _hub_name(target: str) -> tuple[str, str | None]:
     """('org/name' lowercased, commit or None) of hf://org/name[@rev]."""
     rest = target[len("hf://") :]
     repo, _, rev = rest.partition("@")
-    return repo.strip("/").lower(), rev.lower() if _COMMIT.match(rev.lower()) else None
+    return repo.strip("/").lower(), rev.lower() if _COMMIT.fullmatch(rev.lower()) else None
 
 
 def _check_base(given: str, dependencies: list[dict[str, Any]], report: TrainingReport) -> None:

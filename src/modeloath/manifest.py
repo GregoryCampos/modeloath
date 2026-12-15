@@ -44,8 +44,8 @@ class Listing:
 
 
 def is_safe_relpath(path: str) -> bool:
-    """Relative POSIX path with no traversal, drive letters or empty parts."""
-    if not path or "\\" in path or ":" in path or path.startswith("/"):
+    """Relative POSIX path with no traversal, drive letters, NUL or empty parts."""
+    if not path or "\\" in path or ":" in path or "\x00" in path or path.startswith("/"):
         return False
     return all(part not in ("", ".", "..") for part in path.split("/"))
 

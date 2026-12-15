@@ -16,7 +16,7 @@ import itertools
 import pytest
 
 from modeloath.manifest import canonical_json, compute_merkle_root, seal_directory
-from modeloath.merkle import leaf_hash, merkle_root
+from modeloath.merkle import LEAF_PREFIX, leaf_hash, merkle_root
 from modeloath.signing import sign
 from modeloath.verify import verify_directory
 
@@ -123,14 +123,30 @@ def test_forged_leaf_lines_up_without_prefixes():
     assert forged_leaf == unprefixed
 
 
-def test_internal_node_cannot_be_rewritten_as_a_leaf():
-    """No way to read a parent's bytes as a file entry gives a one-file list the two-leaf root."""
-    two_leaf_root = merkle_root([_LEFT, _RIGHT])
+def _forgeries():
     # The parent's bytes under any node prefix a broken tree might use: 0x01, the leaf's 0x00, or none.
-    forgeries = [f for prefix in (b"\x01", b"\x00", b"") for f in _as_leaves(prefix + _LEFT + _RIGHT)]
+    return [f for prefix in (b"\x01", b"\x00", b"") for f in _as_leaves(prefix + _LEFT + _RIGHT)]
+
+
+def _unchecked_leaf(path, digest):
+    """leaf_hash's formula without its input checks: what a tree with only the prefix would compute."""
+    return hashlib.sha256(LEAF_PREFIX + path.encode("utf-8") + b"\x00" + bytes.fromhex(digest)).digest()
+
+
+def test_internal_node_cannot_be_rewritten_as_a_leaf():
+    """No way to read a parent's bytes as a file entry gives a one-file list the two-leaf root, even unchecked."""
+    two_leaf_root = merkle_root([_LEFT, _RIGHT])
+    forgeries = _forgeries()
     assert forgeries
     for path, digest in forgeries:
-        assert merkle_root([leaf_hash(path, digest)]) != two_leaf_root, (path, digest)
+        assert merkle_root([_unchecked_leaf(path, digest)]) != two_leaf_root, (path, digest)
+
+
+def test_leaf_hash_refuses_every_forged_leaf():
+    """The second layer: each forgery needs a NUL in the path or a digest that is not 32 bytes."""
+    for path, digest in _forgeries():
+        with pytest.raises(ValueError):
+            leaf_hash(path, digest)
 
 
 def test_leaf_hash_known_value():
@@ -181,4 +197,78 @@ def test_empty_root_is_not_the_root_of_an_empty_file():
 def test_moving_bytes_between_path_and_digest_changes_leaf():
     """The same bytes split differently between path and digest give another leaf ("b" is 0x62)."""
     digest = hashlib.sha256(b"x").hexdigest()
-    assert leaf_hash("ab", digest) != leaf_hash("a", "62" + digest)
+    assert _unchecked_leaf("ab", digest) != _unchecked_leaf("a", "62" + digest)
+    with pytest.raises(ValueError):
+        leaf_hash("a", "62" + digest)
+
+
+# --- Leaf input: a NUL in the path or a digest that is not 32 bytes ----------
+#
+# path + NUL + digest reads back one way only because the digest is always 32
+# bytes and the path never holds a NUL. bytes.fromhex alone would take any
+# length, upper case and whitespace, so leaf_hash checks both itself.
+
+
+def test_nul_in_path_would_shift_bytes_into_the_digest():
+    """Sanity check of the attack: with no checks, a NUL in the path and a 33-byte digest give the same leaf."""
+    digest = hashlib.sha256(b"x").hexdigest()
+    assert _unchecked_leaf("a", "00" + digest) == _unchecked_leaf("a\x00", digest)
+
+
+def test_leaf_hash_refuses_nul_in_path():
+    digest = hashlib.sha256(b"x").hexdigest()
+    with pytest.raises(ValueError, match="NUL"):
+        leaf_hash("a\x00", digest)
+
+
+_DIGEST = hashlib.sha256(b"x").hexdigest()
+
+
+@pytest.mark.parametrize(
+    "digest",
+    [
+        "00" + _DIGEST,  # 33 bytes
+        _DIGEST[:-2],  # 31 bytes
+        "",
+        _DIGEST.upper(),
+        _DIGEST + "\n",
+        " ".join(_DIGEST[i : i + 2] for i in range(0, 64, 2)),
+    ],
+    ids=["33-bytes", "31-bytes", "empty", "upper-case", "trailing-newline", "spaces"],
+)
+def test_leaf_hash_refuses_digest_that_is_not_64_lowercase_hex(digest):
+    """Each of these is accepted by bytes.fromhex, and the last three alias the real digest."""
+    with pytest.raises(ValueError, match="64 lowercase hex"):
+        leaf_hash("a.bin", digest)
+
+
+def _resign(envelope, private_key):
+    manifest = envelope["manifest"]
+    manifest["merkle_root"] = _unchecked_root(manifest["files"])
+    envelope["signature"]["value"] = base64.b64encode(sign(private_key, canonical_json(manifest))).decode()
+
+
+def _unchecked_root(entries):
+    ordered = sorted(entries, key=lambda e: e["path"])
+    return merkle_root([_unchecked_leaf(e["path"], e["sha256"]) for e in ordered])
+
+
+def test_signed_manifest_with_nul_in_path_is_an_unsafe_path(model_dir, private_key):
+    """Reported as a bad manifest, not as a file that went missing."""
+    envelope = seal_directory(model_dir, private_key)
+    envelope["manifest"]["files"][0]["path"] += "\x00"
+    _resign(envelope, private_key)
+    report = verify_directory(model_dir, envelope, private_key.public_key())
+    assert report.signature_valid and not report.ok
+    assert any("unsafe path" in e for e in report.errors)
+
+
+def test_signed_manifest_with_newline_after_digest_is_an_invalid_digest(model_dir, private_key):
+    """Reported as a bad manifest, not as a modified file: "$" in the old pattern let the newline through."""
+    envelope = seal_directory(model_dir, private_key)
+    envelope["manifest"]["files"][0]["sha256"] += "\n"
+    _resign(envelope, private_key)
+    report = verify_directory(model_dir, envelope, private_key.public_key())
+    assert report.signature_valid and not report.ok
+    assert any("invalid digest" in e for e in report.errors)
+    assert not report.modified

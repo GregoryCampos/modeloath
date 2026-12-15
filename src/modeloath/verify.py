@@ -22,7 +22,7 @@ from .manifest import (
 )
 from .signing import Trust, as_trust
 
-_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass
@@ -244,7 +244,7 @@ def verify_directory(
             report.errors.append(f"unsafe path in manifest: {path!r}")
         elif path in expected:
             report.errors.append(f"duplicate path in manifest: {path!r}")
-        elif not _HEX64.match(entry_digest(entry)):
+        elif not _HEX64.fullmatch(entry_digest(entry)):
             report.errors.append(f"invalid digest for {path!r}")
         else:
             expected[path] = entry

@@ -228,6 +228,8 @@ def test_the_ci_run_is_recorded(run, monkeypatch):
         lambda e: e["statement"]["subject"][0].update(name="../../etc/passwd"),
         lambda e: e["statement"]["subject"].append(dict(e["statement"]["subject"][0])),
         lambda e: e["statement"]["subject"][0]["digest"].update(sha256="xyz"),
+        lambda e: e["statement"]["subject"][0].update(name=e["statement"]["subject"][0]["name"] + "\x00"),
+        lambda e: e["statement"]["subject"][0]["digest"].update(sha256=e["statement"]["subject"][0]["digest"]["sha256"] + "\n"),
         lambda e: e["statement"]["predicate"]["buildDefinition"]["resolvedDependencies"][0]["annotations"].update(role="other"),
         lambda e: e["statement"]["predicate"]["buildDefinition"]["resolvedDependencies"][0].update(digest={"md5": "00"}),
     ],
