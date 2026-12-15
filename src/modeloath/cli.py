@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
+import os
 import sys
 import time
 from collections import Counter
@@ -55,6 +57,9 @@ EXIT_OK = 0
 EXIT_INTEGRITY = 1  # files changed, or dangerous content found by scan
 EXIT_AUTHENTICITY = 2  # signature missing, invalid or from an untrusted key; or a stale or rolled-back manifest
 EXIT_USAGE = 3
+# Not an EXIT_* code: what a shell reports for a program stopped by SIGPIPE
+# (128 + 13). Used when whatever reads our output closes it early (`| head`).
+_BROKEN_PIPE_EXIT = 141
 
 MIB = 1024 * 1024
 
@@ -1345,8 +1350,12 @@ def build_parser() -> argparse.ArgumentParser:
         trust.add_argument("--offline", action="store_true", help="Sigstore keyless: use the cached trust root, no network")
 
     p = sub.add_parser("keygen", help="create an Ed25519 signing key pair")
-    p.add_argument("--out-dir", default="keys")
-    p.add_argument("--name", default="modeloath")
+    p.add_argument("--out-dir", default="keys", help="folder for the key files, created if missing (default: keys)")
+    p.add_argument(
+        "--name",
+        default="modeloath",
+        help="file name for the keys: NAME.key (private) and NAME.pub (public) (default: modeloath)",
+    )
     p.add_argument(
         "--hybrid",
         action="store_true",
@@ -1720,12 +1729,40 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout, sys.stderr = _SafeStream(real_out), _SafeStream(real_err)
     scancache.begin(off=getattr(args, "no_cache", False))
     try:
-        return args.func(args)
+        code = args.func(args)
+        # Flush here, so a reader that went away shows up as _OutputClosed
+        # below and not as a traceback at interpreter exit.
+        sys.stdout.flush()
+        return code
     except ModelOathError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    except _OutputClosed:
+        # The reader closed the pipe (`modeloath scan ... | head`): stop quietly,
+        # the way the Python docs recommend. Nothing more can be written, so
+        # point stdout at devnull to keep Python's final flush from failing again.
+        # A broken pipe anywhere else (a subprocess, a socket) is not caught here.
+        _silence_stdout(real_out)
+        return _BROKEN_PIPE_EXIT
     finally:
         sys.stdout, sys.stderr = real_out, real_err
+
+
+def _silence_stdout(stream: Any) -> None:
+    """Point the file descriptor behind ``stream`` at devnull (no-op if it has none)."""
+    try:
+        fd = stream.fileno()
+    except (AttributeError, OSError, ValueError):
+        return
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, fd)
+    finally:
+        os.close(devnull)
+
+
+class _OutputClosed(BrokenPipeError):
+    """Our own stdout or stderr lost its reader."""
 
 
 class _SafeStream:
@@ -1735,10 +1772,28 @@ class _SafeStream:
         self._stream = stream
 
     def write(self, text: str) -> int:
-        return self._stream.write(printable(text))
+        try:
+            return self._stream.write(printable(text))
+        except OSError as exc:
+            if _reader_gone(exc):
+                raise _OutputClosed(errno.EPIPE, "Broken pipe") from exc
+            raise
+
+    def flush(self) -> None:
+        try:
+            self._stream.flush()
+        except OSError as exc:
+            if _reader_gone(exc):
+                raise _OutputClosed(errno.EPIPE, "Broken pipe") from exc
+            raise
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._stream, name)
+
+
+def _reader_gone(exc: OSError) -> bool:
+    """On Windows a write to a pipe whose reader has gone can fail with EINVAL, not EPIPE."""
+    return isinstance(exc, BrokenPipeError) or (sys.platform == "win32" and exc.errno == errno.EINVAL)
 
 
 if __name__ == "__main__":
