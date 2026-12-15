@@ -84,7 +84,7 @@ class FakeHub:
                 host = self.headers.get("Host", "")
                 hub.requests.append((host, self.path, self.headers.get("Authorization"), self.headers.get("Range")))
                 path = urlsplit(self.path).path
-                if path.startswith("/api/models/org/model/revision/"):
+                if path.startswith("/api/models/org/model/revision/") and not path.endswith("/missing-branch"):
                     listing = {
                         "sha": COMMIT,
                         "siblings": [
@@ -97,6 +97,12 @@ class FakeHub:
                         ],
                     }
                     return self._send(200, json.dumps(listing).encode())
+                if path.startswith("/api/models/org/model/revision/"):
+                    return self._send(404, b"{}", {"X-Error-Code": "RevisionNotFound"})
+                if path.startswith("/api/models/"):
+                    # Like the real Hub: without a token a missing repo looks like a private one.
+                    status = 404 if self.headers.get("Authorization") else 401
+                    return self._send(status, b"{}", {"X-Error-Code": "RepoNotFound"})
                 prefix = f"/org/model/resolve/{COMMIT}/"
                 if path.startswith(prefix) and hub.gated:
                     return self._send(403, b"{}")
@@ -125,8 +131,10 @@ class FakeHub:
                 self.end_headers()
                 self.wfile.write(body)
 
-            def _send(self, status, body):
+            def _send(self, status, body, headers=None):
                 self.send_response(status)
+                for key, value in (headers or {}).items():
+                    self.send_header(key, value)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -287,6 +295,64 @@ def test_a_missing_repo_explains_itself(hub, monkeypatch):
         hf.scan_repo("hf://org/model")
 
 
+def test_a_missing_repo_without_a_token_is_not_called_only_private(hub):
+    # The Hub answers 401 RepoNotFound for a missing repo and for a private one alike (issue #9).
+    hub({})
+    with pytest.raises(hf.HubError) as info:
+        hf.scan_repo("hf://org/does-not-exist")
+    message = str(info.value)
+    assert message.startswith("hf://org/does-not-exist: not found, or private: check the name")
+    assert "HF_TOKEN" in message and "gated" not in message
+    assert "/api/" not in message  # the name the user typed, not the API URL
+
+
+def test_a_missing_repo_with_a_token_points_at_the_name_or_the_token(hub, monkeypatch):
+    hub({})
+    monkeypatch.setenv("HF_TOKEN", "hf_test")
+    with pytest.raises(hf.HubError, match=r"^hf://org/does-not-exist: not found, or your token cannot read it"):
+        hf.scan_repo("hf://org/does-not-exist")
+
+
+def test_a_missing_revision_says_so_and_keeps_the_revision_in_the_name(hub):
+    hub({})
+    with pytest.raises(hf.HubError, match=r"^hf://org/model@missing-branch: revision not found"):
+        hf.scan_repo("hf://org/model@missing-branch")
+
+
+class _Answer:
+    def __init__(self, status, code=None):
+        self.status, self.code = status, code
+
+    def getheader(self, name, default=None):
+        return self.code if name == "X-Error-Code" and self.code else default
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "token", "hint", "locked"),
+    [
+        (401, "RepoNotFound", False, "not found, or private: check the name; if it is private, set HF_TOKEN", True),
+        (401, None, False, "not found, or private", True),
+        (404, "RepoNotFound", True, "not found, or your token cannot read it", False),
+        (401, "GatedRepo", False, "it is gated: accept its terms on the Hub and set HF_TOKEN", True),
+        (403, "GatedRepo", True, "it is gated: accept its terms on the Hub with the account of your token", True),
+        (403, None, False, "it is private or gated", True),
+        (404, "RevisionNotFound", False, "revision not found", False),
+        (404, "EntryNotFound", False, "not found on the Hub", False),
+        (404, None, False, "not found: check the name and the revision", False),
+        (500, None, False, "the Hub answered HTTP 500", False),
+    ],
+)
+def test_hub_errors_follow_the_x_error_code_header(status, code, token, hint, locked):
+    with pytest.raises(hf.HubError) as info:
+        hf._raise_for_status(_Answer(status, code), "hf://org/model", token=token)
+    assert str(info.value).startswith(f"hf://org/model: {hint}")
+    assert info.value.locked is locked
+
+
+def test_a_good_answer_raises_nothing():
+    hf._raise_for_status(_Answer(200), "hf://org/model")
+
+
 # ----------------------------------------------------------------- CLI
 
 
@@ -382,6 +448,13 @@ def test_a_stale_hf_home_falls_back_to_the_default_cache(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HOME", str(tmp_path / "does-not-exist"))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
     assert hf.scan_cache().repos == ["org/model"]
+
+
+def test_check_reports_a_missing_repo_by_its_name(hub, capsys):
+    hub({})
+    assert main(["check", "hf://org/does-not-exist"]) != 0
+    err = capsys.readouterr().err
+    assert "hf://org/does-not-exist: not found, or private" in err and "/api/" not in err
 
 
 def test_a_gated_repo_is_reported_once_and_not_asked_for_every_file(hub):
