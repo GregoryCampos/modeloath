@@ -26,7 +26,7 @@ This page lists what is promised and what is not. It also lists the one exceptio
 
   A command never moves an outcome to a code that lets more through. A result that returned `1` or `2` never comes back as `0` because of a change in the program. Changes in detection are covered below.
   `watch` with a command returns that command's own exit code. This is unchanged.
-- **The `--json` output.** Each key keeps its name, its type and its meaning. New keys can be added in any release, so programs that read the JSON must ignore keys they do not know. The values of `verdict` (`do-not-use`, `look-first`, `partly-checked`, `no-known-problems`, and those of `compare`) and of `severity` are only added to, never renamed or removed. Notes and warnings go to stderr, so stdout stays valid JSON.
+- **The `--json` output.** Each key keeps its name, its type and its meaning. New keys can be added in any release, so programs that read the JSON must ignore keys they do not know. The values of `verdict` (`do-not-use`, `look-first`, `partly-checked`, `no-known-problems`, `no-files`, and those of `compare`) and of `severity` are only added to, never renamed or removed. Notes and warnings go to stderr, so stdout stays valid JSON.
 - **SARIF.** Rule ids keep their names and their meaning. The fingerprint of a finding does not change between releases of the same major version, so GitHub code scanning does not report a known finding as new after an upgrade. New rules can be added.
 
 ### Files modeloath writes and reads

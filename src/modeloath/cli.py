@@ -850,7 +850,8 @@ def _check_seal(target: Path, args: argparse.Namespace) -> dict[str, Any]:
             "status": "absent",
             "lines": [
                 "No seal here, so there is no way to tell whether these are the files someone approved.",
-                f"Whoever publishes them can add one with: modeloath seal {target}",
+                "Whoever publishes them can add one, with a key from modeloath keygen:",
+                f"modeloath seal {target} --key keys/modeloath.key",
             ],
         }
     if not _has_trust(args):
@@ -1053,6 +1054,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         )
     else:
         verdict, headline = "no-known-problems", "NO KNOWN PROBLEMS found in these files."
+    if not paths and not unchecked and verdict == "no-known-problems":
+        # An empty folder, a wrong path or an --include that matches nothing is not an all-clear.
+        verdict, headline = "no-files", "NO FILES FOUND, so nothing was checked. Is the path right?"
 
     if args.json:
         print(
@@ -1097,11 +1101,13 @@ def cmd_check(args: argparse.Namespace) -> int:
         _print_block(seal_label, seal["lines"][0], seal["lines"][1:])
         print()
         notes = [headline]
-        if seal["status"] in ("absent", "unchecked") and verdict != "do-not-use":
+        if seal["status"] in ("absent", "unchecked") and verdict not in ("do-not-use", "no-files"):
             notes.append("Without a checked seal, this says nothing about who made these files or whether they were swapped.")
         notes.append(_DISCLAIMER)
         _print_block("VERDICT", notes[0], notes[1:])
 
+    if verdict == "no-files":
+        return EXIT_USAGE
     if seal_failed and not seal.get("authentic", True):
         return EXIT_AUTHENTICITY
     if danger or seal_failed or ((careful or unchecked) and args.strict):
